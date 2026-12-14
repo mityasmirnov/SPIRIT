@@ -4,7 +4,9 @@
     "upload_type": "software",
     "creators": [
         {
-            "name": "Smirnov, Dmitrii"
+            "name": "Smirnov, Dmitrii",
+            "orcid": "0000-0002-5802-844X",
+            "affiliation": "Helmholtz Munich; Technical University of Munich"
         }
     ],
     "license": "MIT",

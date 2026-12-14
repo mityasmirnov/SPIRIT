@@ -18,6 +18,19 @@ nextflow_pipeline {
             // stable_content: All files in ${params.outdir}/ with stable content
             def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
             assert workflow.success
+
+            // The README quick start states: 76 files, 65 pass and 11 fail, exactly the planted errors and their partners
+            def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
+            def header = rows[0].split('\t') as List
+            def table = rows.drop(1).collect { line -> [header, line.split('\t', -1) as List].transpose().collectEntries() }
+            assert table.size() == 76
+            assert table.count { r -> r.status == 'pass' } == 65
+            assert table.findAll { r -> r.status == 'fail' }.collect { r -> r.sample }.toSet() == [
+                'RNA_SYN20', 'RNA_SYN21', 'PROT_SYN20', 'PROT_SYN21',   // RNA swap
+                'RNA_SYN01', 'PROT_SYN01', 'PROT_SYN01_rep',            // replicate from another individual
+                'RNA_SYN23', 'PROT_SYN23',                               // recorded-sex error
+                'DNA_SYN22', 'DNA_SYN23'                                 // DNA mix-up
+            ].toSet()
             assertAll(
                 { assert snapshot(
                     // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions

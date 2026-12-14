@@ -54,7 +54,8 @@ The directories listed below will be created in the results directory after the 
 <summary>Output files</summary>
 
 - `spiritqc/spirit.samples.tsv`: one row per data file: `identity` (the worst call over its pairs; NOT_TESTABLE when it
-  has none), `n_pairs`, `sex_recorded`, `sex_predicted`, `contamination`, `conflicts` (in words) and `status`
+  has none), `n_pairs`, `sex_recorded`, `sex_predicted`, `sex_by_modality` (predicted sex of every modality of the
+  individual, for the cross-modality concordance), `contamination`, `conflicts` (in words) and `status`
   (fail, check or pass).
 - `spiritqc/spirit.pairs.tsv`: all pair rows of all checks together.
 - `spiritqc/*_mqc.tsv`: the same two tables for MultiQC.
@@ -63,7 +64,7 @@ The directories listed below will be created in the results directory after the 
 
 Conflict classes: 1 same individual, different genotype; 2 different individuals, same genotype; 3 recorded parent and
 child not first-degree; 4 first-degree relatives across families; 5 molecular sex differs from the recorded sex;
-6 genetic ancestry differs from the record.
+6 genetic ancestry differs from the record; 7 molecular sex differs between the modalities of one individual.
 
 ### MultiQC
 

@@ -15,6 +15,7 @@ CONFLICTS = {
     4: "first-degree relatives across families",
     5: "molecular sex differs from recorded sex",
     6: "genetic ancestry differs from record",
+    7: "molecular sex differs between modalities",
 }
 SAME, FIRST = 0.8, 0.35  # relatedness: identical ~1, first-degree ~0.5, second-degree ~0.25
 

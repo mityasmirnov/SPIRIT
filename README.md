@@ -21,20 +21,21 @@ data enter an analysis.
 | RNA–protein | Is the proteome from the same individual as the RNA? | correlation of standardised expression; the recorded partner must stand out |
 | protein–protein | Are replicate proteomes from the same individual? | the same correlation test within the protein matrix |
 | Relatedness | Do the recorded families agree with the genetics? | somalier relatedness against the recorded parents and families |
-| Sex | Does the molecular sex agree with the recorded sex? | DNA: X heterozygosity and Y depth; RNA: XIST and chrY genes; protein: chrY proteins |
+| Sex, per modality | Does the molecular sex of each file agree with the record and with the other modalities? | DNA: X heterozygosity and Y depth; RNA: XIST and chrY genes; protein: chrY proteins; then concordance across the files of one individual |
 | Ancestry | Does the genetic ancestry agree with the record? | somalier ancestry on a labelled reference panel (optional) |
 | Contamination | Is a DNA sample a mixture of two individuals? | somalier contamination estimate (CHARR) |
 
 Every expected pair gets one call: **MATCH**, **AMBIGUOUS**, **MISMATCH** or **NOT TESTABLE** (too little shared
 signal). A missing modality is a coverage gap, not an error. When a pair is a MISMATCH, SPIRIT reports the best partner
-in the study, so a swap is shown together with its other half. Genotype problems are also reported in six classes:
+in the study, so a swap is shown together with its other half. Genotype and sex problems are also reported in seven classes:
 
 1. same individual, different genotype;
 2. different individuals, same genotype;
 3. recorded parent and child not first-degree;
 4. first-degree relatives across families;
 5. molecular sex differs from the recorded sex;
-6. genetic ancestry differs from the record.
+6. genetic ancestry differs from the record;
+7. molecular sex differs between the modalities of one individual.
 
 Each data file then gets a status: **fail** (a MISMATCH or a conflict), **check** (AMBIGUOUS, or contamination above the
 threshold) or **pass**. Details: [docs/DESIGN.md](docs/DESIGN.md) and [docs/output.md](docs/output.md).
@@ -114,11 +115,29 @@ checks are skipped. somalier publishes sites files for GRCh37 and GRCh38. See [d
 The checks run in a small Python package, `spiritqc` (`pip install .`), with one command per pipeline step:
 `spiritqc expr-match`, `expr-sex`, `dna`, `verdict` and `simulate`. Tests: `pytest`.
 
+Self-contained example on the synthetic study (one clean pair, one swapped pair):
+
 ```python
-from spiritqc import expr
-rna, prot = expr.read_matrix("rna_counts.tsv"), expr.read_matrix("protein_log2.tsv")
-pairs = expr.match(rna, prot, expected, log_a=True, log_b=False)  # expected: DataFrame with sample_a, sample_b
+import pandas as pd
+from spiritqc import expr, simulate
+
+st = simulate.study()  # synthetic RNA and protein matrices with planted errors
+pairs = pd.DataFrame({"sample_a": ["RNA_SYN05", "RNA_SYN20"], "sample_b": ["PROT_SYN05", "PROT_SYN20"]})
+batch = dict(zip(st["sheet"]["sample"], st["sheet"]["batch"]))
+res = expr.match(st["rna"], st["protein"], pairs, log_a=True, log_b=False, batch=batch)
+print(res[["sample_a", "sample_b", "best_partner", "call"]])
 ```
+
+Expected output:
+
+```text
+    sample_a    sample_b best_partner      call
+0  RNA_SYN05  PROT_SYN05   PROT_SYN05     MATCH
+1  RNA_SYN20  PROT_SYN20   PROT_SYN21  MISMATCH
+```
+
+For your own files, read the matrices with `expr.read_matrix("rna_counts.tsv")` and give the recorded pairs as a table
+with the columns `sample_a` and `sample_b`.
 
 ## Inputs and outputs
 

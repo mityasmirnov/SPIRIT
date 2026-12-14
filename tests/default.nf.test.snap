@@ -1,0 +1,142 @@
+{
+    "-profile test": {
+        "content": [
+            {
+                "SOMALIER_EXTRACT": {
+                    "somalier": "0.3.6"
+                },
+                "SOMALIER_RELATE": {
+                    "somalier": "0.3.6"
+                },
+                "SPIRITQC_DNA": {
+                    "spiritqc": "0.1.0.dev0"
+                },
+                "SPIRITQC_EXPR_MATCH": {
+                    "spiritqc": "0.1.0.dev0"
+                },
+                "SPIRITQC_EXPR_SEX": {
+                    "spiritqc": "0.1.0.dev0"
+                },
+                "SPIRITQC_VERDICT": {
+                    "spiritqc": "0.1.0.dev0"
+                },
+                "Workflow": {
+                    "mityasmirnov/spirit": "v0.1.0dev"
+                }
+            },
+            [
+                "multiqc",
+                "multiqc/multiqc_data",
+                "multiqc/multiqc_data/llms-full.txt",
+                "multiqc/multiqc_data/multiqc.log",
+                "multiqc/multiqc_data/multiqc.parquet",
+                "multiqc/multiqc_data/multiqc_citations.txt",
+                "multiqc/multiqc_data/multiqc_data.json",
+                "multiqc/multiqc_data/multiqc_software_versions.txt",
+                "multiqc/multiqc_data/multiqc_sources.txt",
+                "multiqc/multiqc_data/multiqc_spirit_pair_checks.txt",
+                "multiqc/multiqc_data/multiqc_spirit_sample_verdict.txt",
+                "multiqc/multiqc_plots",
+                "multiqc/multiqc_plots/pdf",
+                "multiqc/multiqc_plots/pdf/spirit_pair_checks.pdf",
+                "multiqc/multiqc_plots/pdf/spirit_sample_verdict.pdf",
+                "multiqc/multiqc_plots/png",
+                "multiqc/multiqc_plots/png/spirit_pair_checks.png",
+                "multiqc/multiqc_plots/png/spirit_sample_verdict.png",
+                "multiqc/multiqc_plots/svg",
+                "multiqc/multiqc_plots/svg/spirit_pair_checks.svg",
+                "multiqc/multiqc_plots/svg/spirit_sample_verdict.svg",
+                "multiqc/multiqc_report.html",
+                "pipeline_info",
+                "pipeline_info/spirit_software_mqc_versions.yml",
+                "somalier",
+                "somalier/DNA_SYN00.somalier",
+                "somalier/DNA_SYN01.somalier",
+                "somalier/DNA_SYN02.somalier",
+                "somalier/DNA_SYN03.somalier",
+                "somalier/DNA_SYN04.somalier",
+                "somalier/DNA_SYN05.somalier",
+                "somalier/DNA_SYN06.somalier",
+                "somalier/DNA_SYN07.somalier",
+                "somalier/DNA_SYN08.somalier",
+                "somalier/DNA_SYN09.somalier",
+                "somalier/DNA_SYN10.somalier",
+                "somalier/DNA_SYN11.somalier",
+                "somalier/DNA_SYN12.somalier",
+                "somalier/DNA_SYN13.somalier",
+                "somalier/DNA_SYN14.somalier",
+                "somalier/DNA_SYN15.somalier",
+                "somalier/DNA_SYN16.somalier",
+                "somalier/DNA_SYN17.somalier",
+                "somalier/DNA_SYN18.somalier",
+                "somalier/DNA_SYN19.somalier",
+                "somalier/DNA_SYN20.somalier",
+                "somalier/DNA_SYN21.somalier",
+                "somalier/DNA_SYN22.somalier",
+                "somalier/DNA_SYN23.somalier",
+                "somalier/spirit.html",
+                "somalier/spirit.pairs.tsv",
+                "somalier/spirit.samples.tsv",
+                "spiritqc",
+                "spiritqc/protein_protein.expr_pairs.tsv",
+                "spiritqc/protein_sex.expr_sex.tsv",
+                "spiritqc/rna_protein.expr_pairs.tsv",
+                "spiritqc/rna_rna.expr_pairs.tsv",
+                "spiritqc/rna_sex.expr_sex.tsv",
+                "spiritqc/spirit.dna_pairs.tsv",
+                "spiritqc/spirit.dna_sex.tsv",
+                "spiritqc/spirit.pairs.tsv",
+                "spiritqc/spirit.pairs_mqc.tsv",
+                "spiritqc/spirit.samples.tsv",
+                "spiritqc/spirit.samples_mqc.tsv"
+            ],
+            [
+                "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
+                "multiqc_spirit_pair_checks.txt:md5,3963b39f015069d4050b9060d7b73e8a",
+                "multiqc_spirit_sample_verdict.txt:md5,621fda62a27330d8ba944505b20f5d4a",
+                "DNA_SYN00.somalier:md5,3e097454b4139b87d56426696cf07f58",
+                "DNA_SYN01.somalier:md5,7d4262366ae0feeb90e4500a71309356",
+                "DNA_SYN02.somalier:md5,632e69af928256a018a96571c9859b03",
+                "DNA_SYN03.somalier:md5,dc5f718616f07cfcea30f6d152bbc851",
+                "DNA_SYN04.somalier:md5,f11c36832dc70f4ca85450bfc49d46fb",
+                "DNA_SYN05.somalier:md5,7227ce972afa7be5d0e2b70dd16503a2",
+                "DNA_SYN06.somalier:md5,12b311e637fc064fe8c4f16eb3165a6c",
+                "DNA_SYN07.somalier:md5,c7f4c377eda635b614f6cd9fbc915b54",
+                "DNA_SYN08.somalier:md5,64af5011bbc97f149f25c865cc717166",
+                "DNA_SYN09.somalier:md5,c0b5f7e516edd9d103265f2723ee6f37",
+                "DNA_SYN10.somalier:md5,f1b982ba29d82fa741d030e73e6e7528",
+                "DNA_SYN11.somalier:md5,c5ccc94cd69c9ae720567bb00a6c1e18",
+                "DNA_SYN12.somalier:md5,3ac7b6723755ea0c4157b533996069c9",
+                "DNA_SYN13.somalier:md5,7f67200a1accb99832a79f944087384d",
+                "DNA_SYN14.somalier:md5,fdc36d1585b503c520888f6461252e0b",
+                "DNA_SYN15.somalier:md5,c00ce28b766176e304b23d648e4a6a1f",
+                "DNA_SYN16.somalier:md5,de6ac9963b2ee918b05d25fe09f91eb3",
+                "DNA_SYN17.somalier:md5,b6c4839e4cd8afcece7fb2b2681e4ce8",
+                "DNA_SYN18.somalier:md5,8b1f4c58d813123248dd3faa02a1f432",
+                "DNA_SYN19.somalier:md5,68fbc44623f2fd232aee05e928939b0f",
+                "DNA_SYN20.somalier:md5,a30c8c7526328384cb7f7151e13d32ac",
+                "DNA_SYN21.somalier:md5,eac2cd1b2711b302d3d389e687ccafbf",
+                "DNA_SYN22.somalier:md5,24c11316f9e211f895c124db9a894cf5",
+                "DNA_SYN23.somalier:md5,4473677bc1459980ad3fe05e4c0d2408",
+                "spirit.pairs.tsv:md5,067c8af0d3a2d06688c14fe57c59aa4d",
+                "spirit.samples.tsv:md5,42d0ae67e71fbd04aeab1c26242a11ea",
+                "protein_protein.expr_pairs.tsv:md5,a0a6f7e13984bb12a36beeb9a675b1c0",
+                "protein_sex.expr_sex.tsv:md5,28a27759c2d1791bbc2d4704b7bab933",
+                "rna_protein.expr_pairs.tsv:md5,d12657c1740edb23f5278678c4a9101f",
+                "rna_rna.expr_pairs.tsv:md5,21a31f710a0b26051477fe57feb21678",
+                "rna_sex.expr_sex.tsv:md5,435cd91013795623d01f61d3daa67ac5",
+                "spirit.dna_pairs.tsv:md5,40914f54b85c93d3320d05a1b3efc3fc",
+                "spirit.dna_sex.tsv:md5,df9adea1477145b35281cf5c677510d0",
+                "spirit.pairs.tsv:md5,6cb8c4676564e475149a141d9cd74848",
+                "spirit.pairs_mqc.tsv:md5,dc43bbea2c3ec9ce2f9d219b64fa4b2a",
+                "spirit.samples.tsv:md5,0052f21851a5827369bb8f3b73fc20be",
+                "spirit.samples_mqc.tsv:md5,4db7ac82cdcb931c6bb8c2db85a9cf27"
+            ]
+        ],
+        "timestamp": "2026-12-14T21:30:37.708873463",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

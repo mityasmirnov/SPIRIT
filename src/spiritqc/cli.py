@@ -61,6 +61,7 @@ def cmd_verdict(a):
     sx = pd.concat([pd.read_csv(p, sep="\t") for p in a.sex] or [pd.DataFrame(columns=["sample", "sex_predicted", "conflict"])])
     anc = pd.read_csv(a.ancestry, sep="\t") if a.ancestry else None
     per = verdict.samples(sheet, pairs, sx, anc, a.max_contamination)
+    pairs = pairs.sort_values(["pair_type", "sample_a", "sample_b"], kind="stable")  # input order varies between runs
     pairs.to_csv(f"{a.prefix}.pairs.tsv", sep="\t", index=False)
     per.to_csv(f"{a.prefix}.samples.tsv", sep="\t", index=False)
     verdict.mqc(per, "Sample verdict", "Identity call, predicted sex and conflicts per data file.",

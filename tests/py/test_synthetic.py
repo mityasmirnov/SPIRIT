@@ -30,3 +30,14 @@ def test_planted_errors_found_and_clean_samples_pass(tmp_path):
     assert "same genotype" in v.at["DNA_SYN22", "conflicts"]
     rp = pd.read_csv(d / "rp.tsv", sep="\t").set_index("sample_a")
     assert rp.at["RNA_SYN20", "best_partner"] == "PROT_SYN21"  # the swap partner is reported
+
+
+def test_sex_discordant_between_modalities():
+    from spiritqc import verdict
+    sheet = pd.DataFrame({"sample": ["D", "R", "P"], "individual": "X", "modality": ["dna", "rna", "protein"], "sex": ""})
+    sex = pd.DataFrame({"sample": ["D", "R", "P"], "sex_predicted": ["male", "male", "female"], "conflict": None})
+    pairs = pd.DataFrame(columns=["sample_a", "sample_b", "call"])
+    v = verdict.samples(sheet, pairs, sex, None).set_index("sample")
+    assert (v.status == "fail").all()
+    assert v.at["D", "sex_by_modality"] == "dna=male; protein=female; rna=male"
+    assert "differs between modalities" in v.at["P", "conflicts"]

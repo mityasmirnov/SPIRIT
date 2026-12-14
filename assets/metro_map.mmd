@@ -1,36 +1,44 @@
 %%metro title: mityasmirnov/spirit
 %%metro mode: light
-%%metro line: dna | Genotype checks | #475569
-%%metro line: rna | RNA expression | #2f6fb0
-%%metro line: protein | Protein expression | #d4572a
+%%metro line: dna | Genotype fingerprints (DNA, array and RNA alignments / VCFs) | #475569
+%%metro line: rna | RNA counts | #2f6fb0
+%%metro line: protein | Protein matrix | #d4572a
+%%metro line: planned | Planned: DNA-proteome match | #c9d1d9
 %%metro line: qc | Verdict and report | #94a3b8
 graph LR
     subgraph inputs [Inputs]
-        aln([BAM / CRAM / VCF])
-        rnam([RNA matrix])
+        dnaaln([DNA / array BAM, CRAM, VCF])
+        rnaaln([RNA BAM / VCF])
+        rnam([RNA counts])
         protm([protein matrix])
     end
     subgraph genotype [Genotype fingerprints]
         extract[somalier extract]
         relate[somalier relate]
         ancestry[somalier ancestry]
-        dnacalls[pair calls, sex, conflicts]
+        dnacalls[pair calls, DNA sex, contamination]
     end
-    subgraph expression [Expression matching]
+    subgraph expression [Expression checks]
         exmatch[expression match]
         exsex[expression sex]
     end
+    subgraph dnaprot [DNA-proteome]
+        dpmatch[genotype vs proteome, planned]
+    end
     subgraph report [Verdict]
-        verdict[verdict per file]
+        verdict[verdict per file, sex concordance]
         multiqc[MultiQC]
     end
-    aln -->|dna| extract
+    dnaaln -->|dna| extract
+    rnaaln -->|dna| extract
     extract -->|dna| relate
     extract -->|dna| ancestry
     relate -->|dna| dnacalls
     ancestry -->|dna| dnacalls
+    extract -->|planned| dpmatch
     rnam -->|rna| exmatch
     protm -->|protein| exmatch
+    protm -->|planned| dpmatch
     rnam -->|rna| exsex
     protm -->|protein| exsex
     dnacalls -->|dna| verdict

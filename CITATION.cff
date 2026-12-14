@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use SPIRIT, please cite it as below."
 title: "SPIRIT: Sample Pairing, Identity, Relatedness and Integrity Testing"
-abstract: "A Nextflow pipeline that checks that every DNA, RNA and protein data file belongs to the individual it is labelled with: identity matching across modalities, relatedness, sex, ancestry and contamination."
+abstract: "A Nextflow (nf-core style) pipeline that checks that every DNA, RNA and protein data file belongs to the individual it is labelled with: identity matching across modalities, relatedness, sex per modality and across modalities, ancestry and contamination."
 authors:
   - family-names: Smirnov
     given-names: Dmitrii
@@ -13,6 +13,30 @@ keywords:
   - sample identity
   - sample swap
   - relatedness
+  - sex check
   - multi-omics
+  - proteomics
+  - RNA-seq
   - Nextflow
   - nf-core
+references:
+  - type: article
+    title: "The nf-core framework for community-curated bioinformatics pipelines"
+    doi: 10.1038/s41587-020-0439-x
+    authors: [{family-names: Ewels, given-names: Philip A.}]
+    year: 2020
+  - type: article
+    title: "Nextflow enables reproducible computational workflows"
+    doi: 10.1038/nbt.3820
+    authors: [{family-names: Di Tommaso, given-names: Paolo}]
+    year: 2017
+  - type: article
+    title: "Somalier: rapid relatedness estimation for cancer and germline studies using efficient genome sketches"
+    doi: 10.1186/s13073-020-00761-2
+    authors: [{family-names: Pedersen, given-names: Brent S.}]
+    year: 2020
+  - type: article
+    title: "MultiQC: summarize analysis results for multiple tools and samples in a single report"
+    doi: 10.1093/bioinformatics/btw354
+    authors: [{family-names: Ewels, given-names: Philip}]
+    year: 2016

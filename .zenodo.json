@@ -1,0 +1,59 @@
+{
+    "title": "SPIRIT: Sample Pairing, Identity, Relatedness and Integrity Testing",
+    "description": "<p>SPIRIT is a Nextflow (nf-core style) pipeline that checks that every data file of a study belongs to the individual it is labelled with. It compares DNA (exome, genome, genotyping arrays), RNA-seq and proteomics files of the same individual, checks recorded families, sex (per modality and across modalities) and ancestry against the data, and estimates DNA contamination. Genotype checks use somalier fingerprints; RNA-protein and protein-protein checks use batch-centred expression correlation with a robust z-score. Every pair is called MATCH, AMBIGUOUS, MISMATCH or NOT TESTABLE, and every file gets a pass / check / fail status.</p>",
+    "upload_type": "software",
+    "creators": [
+        {
+            "name": "Smirnov, Dmitrii"
+        }
+    ],
+    "license": "MIT",
+    "keywords": [
+        "sample identity",
+        "sample swap",
+        "relatedness",
+        "sex check",
+        "multi-omics",
+        "proteomics",
+        "RNA-seq",
+        "Nextflow",
+        "nf-core"
+    ],
+    "related_identifiers": [
+        {
+            "identifier": "https://github.com/mityasmirnov/SPIRIT",
+            "relation": "isSupplementTo",
+            "scheme": "url"
+        },
+        {
+            "identifier": "10.1038/s41587-020-0439-x",
+            "relation": "requires",
+            "scheme": "doi",
+            "resource_type": "publication-article"
+        },
+        {
+            "identifier": "10.1038/nbt.3820",
+            "relation": "requires",
+            "scheme": "doi",
+            "resource_type": "publication-article"
+        },
+        {
+            "identifier": "10.1186/s13073-020-00761-2",
+            "relation": "requires",
+            "scheme": "doi",
+            "resource_type": "publication-article"
+        },
+        {
+            "identifier": "10.1093/bioinformatics/btw354",
+            "relation": "requires",
+            "scheme": "doi",
+            "resource_type": "publication-article"
+        },
+        {
+            "identifier": "10.1038/nature15393",
+            "relation": "references",
+            "scheme": "doi",
+            "resource_type": "publication-article"
+        }
+    ]
+}

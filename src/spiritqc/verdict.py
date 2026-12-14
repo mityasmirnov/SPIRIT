@@ -10,13 +10,19 @@ ORDER = {"MISMATCH": 0, "AMBIGUOUS": 1, "MATCH": 2, "NOT_TESTABLE": 3}
 
 def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestry: pd.DataFrame | None,
             max_contamination: float = 0.03) -> pd.DataFrame:
-    """Per sample: worst call over its expected pairs (or NOT_TESTABLE without pairs), predicted sex, contamination
-    estimate (DNA), conflict list. Status: fail on a MISMATCH or a conflict, check on AMBIGUOUS or contamination."""
+    """Per sample: worst call over its expected pairs (or NOT_TESTABLE without pairs), predicted sex of this file and
+    of every modality of the individual (concordance), contamination estimate (DNA), conflict list. Status: fail on a MISMATCH or a conflict, check on AMBIGUOUS or contamination."""
     pairs = pairs.assign(conflict=pairs.get("conflict"))  # expression checks have calls, no DNA conflict class
     long = pd.concat([pairs.rename(columns={"sample_a": "sample"}), pairs.rename(columns={"sample_b": "sample"})])
     conf = [long[["sample", "conflict"]], sex[["sample", "conflict"]]]
     if ancestry is not None:
         conf.append(ancestry[["sample", "conflict"]])
+    # cross-modality sex concordance: every file's predicted sex, gathered per individual
+    known = sex[sex.sex_predicted.isin(["male", "female"])].merge(sheet[["sample", "individual", "modality"]], on="sample")
+    by_ind = known.groupby("individual").apply(
+        lambda g: "; ".join(f"{m}={s}" for m, s in sorted(set(zip(g.modality, g.sex_predicted)))), include_groups=False)
+    discordant = known.groupby("individual").sex_predicted.nunique().gt(1)
+    conf.append(known.loc[known.individual.map(discordant), ["sample"]].assign(conflict=7))
     conf = pd.concat(conf).dropna()
     rows = []
     for r in sheet.itertuples():
@@ -29,6 +35,7 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
         rows.append({"sample": r.sample, "individual": r.individual, "modality": r.modality,
                      "identity": calls[0] if calls else "NOT_TESTABLE", "n_pairs": len(mine),
                      "sex_recorded": r.sex or "", "sex_predicted": sx.iloc[0] if len(sx) else "",
+                     "sex_by_modality": by_ind.get(r.individual, ""),
                      "contamination": cont.iloc[0] if len(cont) else None,
                      "conflicts": "; ".join(CONFLICTS[c] for c in cs), "status": "fail" if cs or "MISMATCH" in calls
                      else "check" if "AMBIGUOUS" in calls or contaminated else "pass"})

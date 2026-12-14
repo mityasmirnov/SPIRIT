@@ -4,51 +4,53 @@
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+SPIRIT needs a sample sheet and, for each kind of check, its data: alignments or VCFs with a reference FASTA and a
+somalier sites file for the genotype checks; an RNA and / or a protein matrix for the expression checks. Every part is
+optional.
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
+A comma-separated file with a header row and one row per data file:
 
 ```bash
 --input '[path to samplesheet file]'
 ```
 
-### Multiple runs of the same sample
-
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
-
 ```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
+sample,individual,family,father,mother,sex,modality,batch,ancestry,file,index
+DNA_A,A,F1,,,female,dna,,EUR,A.cram,A.cram.crai
+DNA_B,B,F1,,,male,dna,,EUR,B.cram,B.cram.crai
+DNA_C,C,F1,B,A,female,dna,,EUR,C.cram,C.cram.crai
+RNA_C,C,F1,B,A,female,rna,run1,,C.rna.bam,C.rna.bam.bai
+PROT_C,C,F1,B,A,female,protein,plex1,,,
+PROT_C_rep,C,F1,B,A,female,protein,plex2,,,
+ARR_C,C,F1,B,A,female,array,,,arrays.vcf.gz,arrays.vcf.gz.csi
 ```
 
-### Full samplesheet
+| Column | Required | Description |
+| --- | --- | --- |
+| `sample` | yes | Unique id of the data file. Must equal the sample name inside the alignment (read-group SM) or VCF, and the column name in the expression matrices. |
+| `individual` | yes | The individual the file is recorded for. Files with the same individual are expected to match. |
+| `family` | no | Family id. First-degree relatives across different families are reported. |
+| `father`, `mother` | no | The `individual` of the recorded parents. Parent–child pairs must be first-degree. |
+| `sex` | no | Recorded sex: `male`, `female`, `unknown` or empty. |
+| `modality` | yes | `dna`, `rna`, `protein` or `array`. |
+| `batch` | no | Batch of the expression data (plex, run). Expression is centred per batch before matching. |
+| `ancestry` | no | Recorded ancestry, in the labels of the ancestry reference panel (for example the 1000 Genomes super-populations). |
+| `file`, `index` | no | BAM / CRAM / VCF.GZ / BCF and its index, for the genotype checks. Rows of one multi-sample VCF share the file; it is read once. |
 
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
+## Expression matrices
 
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
+`--rna_matrix` and `--protein_matrix`: genes in rows (gene symbols in the first column), one column per `sample` of the
+sheet; TSV, CSV or parquet. RNA is expected as raw counts (`--rna_counts false` for log values), protein as log2
+intensities (`--protein_raw true` for raw intensities). Use gene symbols so that the sex markers (chrY genes, XIST) are
+found.
 
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
-```
+## Genotype references
 
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-
-An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+`--fasta` (with its `.fai`) is the reference of the alignments. `--somalier_sites` is a somalier sites VCF for the same
+build (somalier publishes sites for GRCh37 and GRCh38). For ancestry, give the labels and the reference panel's
+`.somalier` files (`--somalier_ancestry_labels`, `--somalier_ancestry_dir`), as distributed with somalier.
 
 ## Running the pipeline
 

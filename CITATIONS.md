@@ -10,7 +10,17 @@
 
 ## Pipeline tools
 
+- [somalier](https://doi.org/10.1186/s13073-020-00761-2)
 
+  > Pedersen BS, Bhetariya PJ, Brown J, Kravitz SN, Marth G, Jensen RL, Bronner MP, Underhill HR, Quinlan AR. Somalier: rapid relatedness estimation for cancer and germline studies using efficient genome sketches. Genome Med. 2020 Jul 14;12(1):62. doi: 10.1186/s13073-020-00761-2.
+
+- CHARR contamination estimate (as implemented in somalier)
+
+  > Lu W, Gauthier LD, Poterba T, et al. CHARR efficiently estimates contamination from DNA sequencing data. Am J Hum Genet. 2023.
+
+- [1000 Genomes Project](https://doi.org/10.1038/nature15393) (ancestry reference panel)
+
+  > The 1000 Genomes Project Consortium. A global reference for human genetic variation. Nature. 2015;526(7571):68-74. doi: 10.1038/nature15393.
 
 - [MultiQC](https://pubmed.ncbi.nlm.nih.gov/27312411/)
 

@@ -1,0 +1,32 @@
+"""End to end on the synthetic study: every planted error is found, and no clean sample fails."""
+import pandas as pd
+
+from spiritqc import cli
+
+
+def test_planted_errors_found_and_clean_samples_pass(tmp_path):
+    d = tmp_path
+    s = str(d / "samplesheet.csv")
+    cli.main(["simulate", "--outdir", str(d)])
+    cli.main(["expr-match", "--samplesheet", s, "--matrix-a", str(d / "rna_counts.tsv"), "--matrix-b",
+              str(d / "protein_log2.tsv"), "--modality-a", "rna", "--modality-b", "protein", "--log-a", "--out", str(d / "rp.tsv")])
+    cli.main(["expr-match", "--samplesheet", s, "--matrix-a", str(d / "protein_log2.tsv"), "--modality-a", "protein",
+              "--modality-b", "protein", "--out", str(d / "pp.tsv")])
+    cli.main(["expr-sex", "--samplesheet", s, "--matrix", str(d / "rna_counts.tsv"), "--modality", "rna", "--log", "--out", str(d / "rs.tsv")])
+    cli.main(["expr-sex", "--samplesheet", s, "--matrix", str(d / "protein_log2.tsv"), "--modality", "protein", "--out", str(d / "ps.tsv")])
+    cli.main(["dna", "--samplesheet", s, "--pairs", str(d / "somalier.pairs.tsv"), "--samples",
+              str(d / "somalier.samples.tsv"), "--prefix", str(d / "t")])
+    cli.main(["verdict", "--samplesheet", s, "--pairs", str(d / "rp.tsv"), str(d / "pp.tsv"), str(d / "t.dna_pairs.tsv"),
+              "--sex", str(d / "rs.tsv"), str(d / "ps.tsv"), str(d / "t.dna_sex.tsv"), "--prefix", str(d / "spirit")])
+    v = pd.read_csv(d / "spirit.samples.tsv", sep="\t").set_index("sample")
+
+    # planted: RNA swap of SYN20 / SYN21, a replicate of SYN01 that is SYN22, recorded-sex error of SYN23,
+    # one DNA mix-up (SYN22 and SYN23 share a genotype)
+    expected_fail = {"RNA_SYN20", "RNA_SYN21", "PROT_SYN20", "PROT_SYN21", "RNA_SYN01", "PROT_SYN01", "PROT_SYN01_rep",
+                     "RNA_SYN23", "PROT_SYN23", "DNA_SYN23", "DNA_SYN22"}
+    assert set(v.index[v.status == "fail"]) == expected_fail
+    assert (v.drop(index=list(expected_fail)).status == "pass").all()
+    assert "molecular sex differs" in v.at["DNA_SYN23", "conflicts"]
+    assert "same genotype" in v.at["DNA_SYN22", "conflicts"]
+    rp = pd.read_csv(d / "rp.tsv", sep="\t").set_index("sample_a")
+    assert rp.at["RNA_SYN20", "best_partner"] == "PROT_SYN21"  # the swap partner is reported

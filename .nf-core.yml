@@ -53,9 +53,9 @@ lint:
 template:
   org: mityasmirnov
   name: spirit
-  description: 'SPIRIT (Sample Pairing, Identity, Relatedness and Integrity Testing):
+  description: "SPIRIT (Sample Pairing, Identity, Relatedness and Integrity Testing):
     sample identity, sex, ancestry, relatedness, contamination and QC checks across
-    DNA, RNA and protein data'
+    DNA, RNA and protein data"
   author: Dmitrii Smirnov
   version: 0.1.0dev
   force: true

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use SPIRIT, please cite it as below."
+title: "SPIRIT: Sample Pairing, Identity, Relatedness and Integrity Testing"
+abstract: "A Nextflow pipeline that checks that every DNA, RNA and protein data file belongs to the individual it is labelled with: identity matching across modalities, relatedness, sex, ancestry and contamination."
+authors:
+  - family-names: Smirnov
+    given-names: Dmitrii
+version: 0.1.0dev
+license: MIT
+repository-code: "https://github.com/mityasmirnov/SPIRIT"
+type: software
+keywords:
+  - sample identity
+  - sample swap
+  - relatedness
+  - multi-omics
+  - Nextflow
+  - nf-core

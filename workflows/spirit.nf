@@ -4,6 +4,13 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
+include { SOMALIER_EXTRACT       } from '../modules/nf-core/somalier/extract/main'
+include { SOMALIER_RELATE        } from '../modules/nf-core/somalier/relate/main'
+include { SOMALIER_ANCESTRY      } from '../modules/nf-core/somalier/ancestry/main'
+include { SPIRITQC_EXPR_MATCH    } from '../modules/local/spiritqc/expr_match/main'
+include { SPIRITQC_EXPR_SEX      } from '../modules/local/spiritqc/expr_sex/main'
+include { SPIRITQC_DNA           } from '../modules/local/spiritqc/dna/main'
+include { SPIRITQC_VERDICT       } from '../modules/local/spiritqc/verdict/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -28,6 +35,73 @@ workflow SPIRIT {
 
     def ch_versions = channel.empty()
     def ch_multiqc_files = channel.empty()
+    def ch_sheet = channel.value(file(params.input, checkIfExists: true))
+    def ch_pairs = channel.empty()
+    def ch_sex = channel.empty()
+    def ch_ancestry = channel.value([])
+
+    //
+    // Genotype checks (DNA-DNA, DNA-RNA, RNA-RNA, array-DNA): somalier fingerprints from every alignment / VCF.
+    // A multi-sample VCF listed on several rows is extracted once.
+    //
+    def ch_genotype_files = ch_samplesheet
+        .filter { _meta, gfile, _index -> gfile }
+        .map { _meta, gfile, index -> [ gfile, index ] }
+        .unique()
+        .map { gfile, index -> [ [ id: gfile.name.replaceAll(/\.(bam|cram|vcf\.gz|bcf)$/, '') ], gfile, index ] }
+
+    if (params.somalier_sites) {
+        def fasta = channel.value([ [ id: 'fasta' ], file(params.fasta, checkIfExists: true) ])
+        def fai   = channel.value([ [ id: 'fai' ], file(params.fasta_fai ?: "${params.fasta}.fai", checkIfExists: true) ])
+        def sites = channel.value([ [ id: 'sites' ], file(params.somalier_sites, checkIfExists: true) ])
+        SOMALIER_EXTRACT(ch_genotype_files, fasta, fai, sites)
+        def ch_extracts = SOMALIER_EXTRACT.out.extract.map { _meta, f -> f }.flatten().collect()
+        SOMALIER_RELATE(ch_extracts.map { f -> [ [ id: 'spirit' ], f, [] ] }, [], [ [:], [] ])
+        if (params.somalier_ancestry_labels && params.somalier_ancestry_dir) {
+            def labelled = channel.value([ [ id: 'reference' ], file(params.somalier_ancestry_labels, checkIfExists: true),
+                                           files("${params.somalier_ancestry_dir}/*.somalier", checkIfExists: true) ])
+            SOMALIER_ANCESTRY(ch_extracts.map { f -> [ [ id: 'spirit' ], f ] }, labelled)
+            ch_ancestry = SOMALIER_ANCESTRY.out.tsv.map { _meta, f -> f }
+        }
+        def ch_dna_in = SOMALIER_RELATE.out.pairs_tsv.join(SOMALIER_RELATE.out.samples_tsv)
+        ch_dna_in = params.somalier_ancestry_labels && params.somalier_ancestry_dir
+            ? ch_dna_in.combine(ch_ancestry)
+            : ch_dna_in.map { meta, pairs, samples -> [ meta, pairs, samples, [] ] }
+        SPIRITQC_DNA(ch_dna_in, ch_sheet)
+        ch_pairs = ch_pairs.mix(SPIRITQC_DNA.out.pairs.map { _meta, f -> f })
+        ch_sex = ch_sex.mix(SPIRITQC_DNA.out.sex.map { _meta, f -> f })
+        ch_ancestry = SPIRITQC_DNA.out.ancestry.map { _meta, f -> f }.ifEmpty([])
+    }
+
+    //
+    // Expression checks (RNA-protein, protein-protein, RNA-RNA) and expression sex.
+    //
+    def matrices = [:]
+    if (params.rna_matrix)     { matrices.rna     = [ file(params.rna_matrix, checkIfExists: true), params.rna_counts ] }
+    if (params.protein_matrix) { matrices.protein = [ file(params.protein_matrix, checkIfExists: true), params.protein_raw ] }
+    def comparisons = []
+    if (matrices.rna && matrices.protein) { comparisons << [ 'rna', 'protein' ] }
+    matrices.keySet().each { m -> comparisons << [ m, m ] }
+    def ch_match_in = channel.fromList(comparisons.collect { a, b ->
+        [ [ id: "${a}_${b}", modality_a: a, modality_b: b, log_a: matrices[a][1], log_b: matrices[b][1] ],
+          matrices[a][0], matrices[b][0] ]
+    })
+    SPIRITQC_EXPR_MATCH(ch_match_in, ch_sheet)
+    def ch_sex_in = channel.fromList(matrices.collect { m, v -> [ [ id: "${m}_sex", modality: m, log: v[1] ], v[0] ] })
+    SPIRITQC_EXPR_SEX(ch_sex_in, ch_sheet)
+    ch_pairs = ch_pairs.mix(SPIRITQC_EXPR_MATCH.out.pairs.map { _meta, f -> f })
+    ch_sex = ch_sex.mix(SPIRITQC_EXPR_SEX.out.sex.map { _meta, f -> f })
+
+    //
+    // Verdict: every check per data file, and MultiQC tables
+    //
+    SPIRITQC_VERDICT(
+        ch_pairs.collect().ifEmpty([]).map { p -> [ [ id: 'spirit' ], p ] }
+            .combine(ch_sex.collect().ifEmpty([]).map { s -> [ s ] })
+            .combine(ch_ancestry.ifEmpty([]).map { a -> [ a ] }),
+        ch_sheet
+    )
+    ch_multiqc_files = ch_multiqc_files.mix(SPIRITQC_VERDICT.out.mqc.map { _meta, f -> f })
 
     //
     // Collate and save software versions

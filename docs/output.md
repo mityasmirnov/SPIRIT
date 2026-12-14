@@ -6,17 +6,64 @@ This document describes the output produced by the pipeline. Most of the plots a
 
 The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
 
-<!-- TODO nf-core: Write this documentation describing your workflow's output -->
-
 ## Pipeline overview
 
-The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
+- [Genotype checks](#genotype-checks): somalier fingerprints, relatedness, ancestry, and SPIRIT's pair calls, DNA sex and contamination
+- [Expression checks](#expression-checks): RNA–protein, protein–protein and RNA–RNA matching, and sex from expression
+- [Verdict](#verdict): one row per data file and one row per checked pair
+- [MultiQC](#multiqc): the run report, with the verdict and pair tables
+- [Pipeline information](#pipeline-information): run metrics
 
+### Genotype checks
 
-- [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
-- [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
+<details markdown="1">
+<summary>Output files</summary>
 
+- `somalier/`: `spirit.pairs.tsv` and `spirit.samples.tsv` (somalier relate: every pair and every sample), `spirit.html`
+  (somalier's interactive report), `*.somalier-ancestry.tsv` / `.html` when ancestry is run.
+- `spiritqc/`
+  - `spirit.dna_pairs.tsv`: one row per recorded same-individual pair, recorded parent–child pair and unexpected close
+    pair. Columns: `sample_a`, `sample_b`, `pair_type` (for example `DNA-RNA`), `expected` (same, parent-child,
+    different, unrelated), `observed` (same, first-degree, second-degree, unrelated), `relatedness`, `ibs0`,
+    `n_sites`, `call`, `conflict` (class 1–4, see below).
+  - `spirit.dna_sex.tsv`: per DNA / array file: `x_het_ratio` (X heterozygosity relative to the autosomes; about 0 in
+    males, about 1 in females), `y_depth_ratio` (Y depth relative to the autosomes), `sex_predicted`, `sex_recorded`,
+    `contamination` (CHARR), `conflict` (class 5).
+  - `spirit.ancestry.tsv`: predicted and recorded ancestry, `conflict` (class 6).
 
+</details>
+
+### Expression checks
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `spiritqc/`
+  - `<a>_<b>.expr_pairs.tsv` (for example `rna_protein.expr_pairs.tsv`): one row per recorded pair of files of one
+    individual. `r`: correlation with the recorded partner; `z`: robust z of `r` against the sample's correlations with
+    all other samples; `rank`: rank of the recorded partner; `best_partner`, `best_r`: the best-correlated sample;
+    `n_features`: shared genes used; `call`.
+  - `<modality>_sex.expr_sex.tsv`: `sex_score` (chrY level minus XIST level, standardised), `sex_predicted`,
+    `sex_recorded`, `conflict` (class 5).
+
+</details>
+
+### Verdict
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `spiritqc/spirit.samples.tsv`: one row per data file: `identity` (the worst call over its pairs; NOT_TESTABLE when it
+  has none), `n_pairs`, `sex_recorded`, `sex_predicted`, `contamination`, `conflicts` (in words) and `status`
+  (fail, check or pass).
+- `spiritqc/spirit.pairs.tsv`: all pair rows of all checks together.
+- `spiritqc/*_mqc.tsv`: the same two tables for MultiQC.
+
+</details>
+
+Conflict classes: 1 same individual, different genotype; 2 different individuals, same genotype; 3 recorded parent and
+child not first-degree; 4 first-degree relatives across families; 5 molecular sex differs from the recorded sex;
+6 genetic ancestry differs from the record.
 
 ### MultiQC
 

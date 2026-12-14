@@ -1,79 +1,173 @@
 # mityasmirnov/spirit
 
-## Introduction
+**SPIRIT** (Sample Pairing, Identity, Relatedness and Integrity Testing) checks that every data file of a study belongs to
+the individual it is labelled with.
 
-**mityasmirnov/spirit** is a bioinformatics pipeline that ...
+It compares DNA (exome, genome, genotyping arrays), RNA-seq and proteomics files of the same individual, checks the
+recorded families, sex and ancestry against the data, and estimates DNA contamination. It is meant as a gate before new
+data enter an analysis.
 
-<!-- TODO nf-core:
-   Complete this sentence with a 2-3 sentence summary of what types of data the pipeline ingests, a brief overview of the
-   major pipeline sections and the types of output it produces. You're giving an overview to someone new
-   to nf-core here, in 15-20 seconds. For an example, see https://github.com/nf-core/rnaseq/blob/master/README.md#introduction
--->
+![SPIRIT metro map](docs/images/metro_map.svg)
 
-<!-- TODO nf-core: Include a figure that guides the user through the major workflow steps. Many nf-core
-     workflows use the "tube map" design for that. See https://nf-co.re/docs/community/brand/workflow-schematics#examples for examples.   -->
-<!-- TODO nf-core: Fill in short bullet-pointed list of the default steps in the pipeline -->2. Present QC for raw reads ([`MultiQC`](http://multiqc.info/))
+![SPIRIT overview](docs/figures/spirit_overview.png)
+
+## What it does
+
+| Check | Question | Method |
+|---|---|---|
+| DNA–DNA | Do files recorded for one individual share one genotype, and do files of different individuals differ? | somalier fingerprints at common SNPs: relatedness, IBS0, homozygous concordance |
+| DNA–RNA, RNA–RNA | Is the RNA-seq sample from the recorded individual? | somalier on the RNA alignment (expressed common SNPs) |
+| array–DNA | Does the genotyping array agree with sequencing? | somalier with the array VCF as input |
+| RNA–protein | Is the proteome from the same individual as the RNA? | correlation of standardised expression; the recorded partner must stand out |
+| protein–protein | Are replicate proteomes from the same individual? | the same correlation test within the protein matrix |
+| Relatedness | Do the recorded families agree with the genetics? | somalier relatedness against the recorded parents and families |
+| Sex | Does the molecular sex agree with the recorded sex? | DNA: X heterozygosity and Y depth; RNA: XIST and chrY genes; protein: chrY proteins |
+| Ancestry | Does the genetic ancestry agree with the record? | somalier ancestry on a labelled reference panel (optional) |
+| Contamination | Is a DNA sample a mixture of two individuals? | somalier contamination estimate (CHARR) |
+
+Every expected pair gets one call: **MATCH**, **AMBIGUOUS**, **MISMATCH** or **NOT TESTABLE** (too little shared
+signal). A missing modality is a coverage gap, not an error. When a pair is a MISMATCH, SPIRIT reports the best partner
+in the study, so a swap is shown together with its other half. Genotype problems are also reported in six classes:
+
+1. same individual, different genotype;
+2. different individuals, same genotype;
+3. recorded parent and child not first-degree;
+4. first-degree relatives across families;
+5. molecular sex differs from the recorded sex;
+6. genetic ancestry differs from the record.
+
+Each data file then gets a status: **fail** (a MISMATCH or a conflict), **check** (AMBIGUOUS, or contamination above the
+threshold) or **pass**. Details: [docs/DESIGN.md](docs/DESIGN.md) and [docs/output.md](docs/output.md).
+
+### How the genotype checks work
+
+somalier extracts genotypes at a fixed set of common, well-behaved SNPs from every alignment or VCF and compares all
+pairs. Relatedness is about 1 for two files of one individual, about 0.5 for parent and child or full siblings, about 0.25
+for second-degree relatives and about 0 for unrelated individuals. SPIRIT calls a recorded same-individual pair MATCH at
+relatedness ≥ 0.8 and MISMATCH below 0.5; a pair of different individuals at ≥ 0.8 is a mix-up; recorded parents must
+fall between 0.35 and 0.8. RNA covers fewer sites than DNA; pairs with fewer than `--min_sites` shared informative sites
+are NOT TESTABLE. Sex comes from the X heterozygosity relative to the autosomes and, where depth exists, the Y depth.
+It is computed for DNA and array files only, because RNA shows skewed X inactivation.
+
+### How the expression checks work
+
+Both matrices are log-transformed where needed, standardised per gene (median and MAD) and centred per batch (the
+`batch` column of the sample sheet). Every sample of one matrix is correlated with every sample of the other over the
+shared genes. For a sample, the correlation with its recorded partner is turned into a robust z-score against its
+correlations with all other samples. MATCH needs the best partner to be the recorded individual and z ≥ 4; MISMATCH is
+z < 2. Removing principal components is available (`--expr_pcs`) but off by default, because replicate files of one
+individual form strong components themselves and the removal can erase the signal a replicate check needs. Sex from
+expression uses the chrY genes and XIST (RNA) or the chrY proteins (protein), split into two groups; a cohort of one
+sex gives "unknown" rather than a forced split.
+
+## Installation
+
+- **Pipeline:** Nextflow ≥ 25.10 and one of Docker, Singularity / Apptainer or conda. Containers are pinned per process.
+  The `spiritqc` image is built from `docker/Dockerfile`
+  (`docker build -f docker/Dockerfile -t ghcr.io/mityasmirnov/spiritqc:0.1.0dev .`).
+- **Python package only:** `pip install git+https://github.com/mityasmirnov/SPIRIT@dev` (Python ≥ 3.10; numpy, pandas,
+  pyarrow). This installs the `spiritqc` command.
 
 ## Usage
 
-> [!NOTE]
-> If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
+### Quick start on the synthetic test study
 
-<!-- TODO nf-core: Describe the minimum required steps to execute the pipeline, e.g. how to prepare samplesheets.
-     Explain what rows and columns represent. For instance (please edit as appropriate):
+Test run on a synthetic study (no real data; 24 individuals, 76 files, 4 planted errors):
 
-First, prepare a samplesheet with your input data that looks as follows:
-
-`samplesheet.csv`:
-
-```csv
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
+```bash
+nextflow run mityasmirnov/spirit -profile test,docker --outdir results
 ```
 
-Each row represents a fastq file (single-end) or a pair of fastq files (paired end).
+Expected output: `results/spiritqc/spirit.samples.tsv` lists 76 files; 65 pass and 11 fail. The failures are exactly the
+four planted errors and their partners: an RNA swap between two individuals (2 RNA and 2 protein files), a protein
+replicate from another individual (3 files), a recorded-sex error (2 files) and a DNA mix-up (2 files; one of
+them also shows the sex error).
 
--->
+### Your data
 
-Now, you can run the pipeline using:
+Prepare a sample sheet with one row per data file:
 
-<!-- TODO nf-core: update the following command to include all required parameters for a minimal example -->
+```csv
+sample,individual,family,father,mother,sex,modality,batch,file,index
+DNA_A,A,F1,,,female,dna,,A.cram,A.cram.crai
+RNA_A,A,F1,,,female,rna,run1,A.rna.bam,A.rna.bam.bai
+PROT_A,A,F1,,,female,protein,plex1,,
+```
+
+`sample` must equal the sample name inside the alignment (read-group SM) or VCF, and the column name in the expression
+matrices. Rows of a multi-sample VCF may share one `file`; it is read once. Then run:
 
 ```bash
 nextflow run mityasmirnov/spirit \
-   -profile <docker/singularity/.../institute> \
+   -profile <docker/singularity/apptainer/conda> \
    --input samplesheet.csv \
-   --outdir <OUTDIR>
+   --fasta genome.fa --somalier_sites sites.hg38.vcf.gz \
+   --rna_matrix rna_counts.tsv --protein_matrix protein_log2.tsv \
+   --outdir results
 ```
 
-> [!WARNING]
-> Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
+Every part is optional: without `--somalier_sites` the genotype checks are skipped; without a matrix its expression
+checks are skipped. somalier publishes sites files for GRCh37 and GRCh38. See [docs/usage.md](docs/usage.md).
 
-## Credits
+### Python
 
-mityasmirnov/spirit was originally written by Dmitrii Smirnov.
+The checks run in a small Python package, `spiritqc` (`pip install .`), with one command per pipeline step:
+`spiritqc expr-match`, `expr-sex`, `dna`, `verdict` and `simulate`. Tests: `pytest`.
 
-We thank the following people for their extensive assistance in the development of this pipeline:
+```python
+from spiritqc import expr
+rna, prot = expr.read_matrix("rna_counts.tsv"), expr.read_matrix("protein_log2.tsv")
+pairs = expr.match(rna, prot, expected, log_a=True, log_b=False)  # expected: DataFrame with sample_a, sample_b
+```
 
-<!-- TODO nf-core: If applicable, make list of people who have also contributed -->
+## Inputs and outputs
 
-## Contributions and Support
+- **Sample sheet:** one row per data file (columns in [docs/usage.md](docs/usage.md#samplesheet-input)).
+- **Genotype inputs:** BAM / CRAM / VCF / BCF with index, the reference FASTA, a somalier sites VCF.
+- **Expression inputs:** genes × samples matrices (TSV, CSV or parquet), gene symbols in the first column.
+- **Outputs:** `spirit.samples.tsv` (one row per file: identity call, predicted sex, contamination, conflicts, status),
+  `spirit.pairs.tsv` (one row per checked pair), per-check tables and the MultiQC report. Every column is described in
+  [docs/output.md](docs/output.md).
 
-If you would like to contribute to this pipeline, please see the [contributing guidelines](docs/CONTRIBUTING.md).
+## Data sources
 
-## Citations
+| Source | Version / date | Licence | Redistributed here | Link | Citation |
+|---|---|---|---|---|---|
+| Synthetic test study (genome, VCF, RNA and protein matrices) | generated by `spiritqc simulate`, 2026-12-14 | MIT (this repository) | raw (synthetic) | [tests/data](tests/data) | this repository |
+| somalier sites files (GRCh37, GRCh38) | somalier releases | see the somalier repository | none (user downloads) | [brentp/somalier](https://github.com/brentp/somalier) | Pedersen et al. 2020 |
+| 1000 Genomes reference panel and labels (ancestry) | as distributed with somalier | see the IGSR data-use statement | none (user downloads) | [IGSR](https://www.internationalgenome.org) | 1000 Genomes Project Consortium 2015 |
 
-<!-- TODO nf-core: Add citation for pipeline after first release. Uncomment lines below and update Zenodo doi and badge at the top of this file. -->
-<!-- If you use mityasmirnov/spirit for your analysis, please cite it using the following doi: [10.5281/zenodo.XXXXXX](https://doi.org/10.5281/zenodo.XXXXXX) -->
+No patient or study data are part of this repository.
 
-<!-- TODO nf-core: Add bibliography of tools and data used in your pipeline -->
+## Benchmarks
 
-An extensive list of references for the tools used by the pipeline can be found in the [`CITATIONS.md`](CITATIONS.md) file.
+- **Synthetic test study** (24 individuals, 76 files, 4 planted errors): every planted error is found and no clean file
+  is flagged (`-profile test`, and `pytest`).
+- Parity with established identity checks on a real cohort and a matching test on public proteomics cohorts are in
+  progress; aggregate results will be added here.
 
-This pipeline uses code and infrastructure developed and maintained by the [nf-core](https://nf-co.re) community, reused here under the [MIT license](https://github.com/nf-core/tools/blob/main/LICENSE).
+## Citation
 
-> **The nf-core framework for community-curated bioinformatics pipelines.**
->
-> Philip Ewels, Alexander Peltzer, Sven Fillinger, Harshil Patel, Johannes Alneberg, Andreas Wilm, Maxime Ulysse Garcia, Paolo Di Tommaso & Sven Nahnsen.
->
-> _Nat Biotechnol._ 2020 Feb 13. doi: [10.1038/s41587-020-0439-x](https://dx.doi.org/10.1038/s41587-020-0439-x).
+Please cite SPIRIT with the metadata in [CITATION.cff](CITATION.cff) (GitHub shows "Cite this repository").
+
+### References
+
+The tools SPIRIT uses are listed with DOIs in [CITATIONS.md](CITATIONS.md): Nextflow, nf-core, somalier, CHARR,
+MultiQC, the 1000 Genomes Project, and the packaging tools. The pipeline is built with the [nf-core](https://nf-co.re)
+template:
+
+> Ewels PA, Peltzer A, Fillinger S, et al. The nf-core framework for community-curated bioinformatics pipelines.
+> Nat Biotechnol. 2020;38(3):276-278. doi: [10.1038/s41587-020-0439-x](https://dx.doi.org/10.1038/s41587-020-0439-x).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
+
+## Contributing and contact
+
+Issues and pull requests are welcome on GitHub. SPIRIT is written by Dmitrii Smirnov.
+
+## Why the name
+
+A spirit is what stays the same in every form a person takes: genome, transcriptome, proteome. SPIRIT checks that it
+does.

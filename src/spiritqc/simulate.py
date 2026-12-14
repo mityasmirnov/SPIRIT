@@ -1,0 +1,160 @@
+"""Synthetic study for tests and the test profile: individuals in trios and singletons, RNA and protein matrices that
+share an individual signal, and planted errors (one RNA<->protein swap, one recorded-sex error, one protein replicate
+from another individual). Also somalier-shaped pairs / samples tables for the genotype rules. No real data."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .sex import CHRY, XIST
+
+
+def study(n_ind: int = 24, n_genes: int = 2000, seed: int = 1) -> dict:
+    rng = np.random.default_rng(seed)
+    ind = [f"SYN{i:02d}" for i in range(n_ind)]
+    sex = rng.choice(["male", "female"], n_ind)
+    fam = [f"FAM{i // 3:02d}" if i < 12 else f"FAM{i:02d}" for i in range(n_ind)]  # 4 trios, then singletons
+    father = ["" if i >= 12 or i % 3 == 0 else ind[i - i % 3] for i in range(n_ind)]
+    sex[[i for i in range(12) if i % 3 == 0]] = "male"  # trio fathers
+    genes = [f"G{g:04d}" for g in range(n_genes - len(CHRY) - 1)] + CHRY + [XIST]
+    base = rng.normal(8, 2, n_genes)
+    person = rng.normal(0, 0.6, (n_genes, n_ind))  # individual-specific expression shared by RNA and protein
+    ysig = np.where(np.isin(genes, CHRY)[:, None], np.where(sex == "male", 4.0, -4.0)[None, :], 0)
+    xsig = np.where((np.array(genes) == XIST)[:, None], np.where(sex == "female", 4.0, -4.0)[None, :], 0)
+    truth = base[:, None] + person + ysig + xsig
+
+    def assay(cols, noise, batches=None):
+        idx = [ind.index(c) for c in cols]
+        x = truth[:, idx] + rng.normal(0, noise, (n_genes, len(idx)))
+        if batches is not None:  # strong per-batch shifts, as in multiplexed proteomics or sequencing runs
+            shift = rng.normal(0, 1.5, (n_genes, 3))
+            x = x + shift[:, batches]
+        return x
+
+    rna_ind = ind
+    prot_ind = ind + ind[:4]  # replicates for the first four individuals
+    rna = pd.DataFrame(np.round(2 ** assay(rna_ind, 0.5)), index=genes, columns=[f"RNA_{i}" for i in rna_ind])
+    prot_batch = np.arange(len(prot_ind)) % 3
+    prot = pd.DataFrame(assay(prot_ind, 0.7, prot_batch), index=genes,
+                        columns=[f"PROT_{i}" for i in ind] + [f"PROT_{i}_rep" for i in ind[:4]])
+    prot = prot.drop(index=XIST)  # proteomes do not measure XIST
+    # planted errors
+    rna[[f"RNA_{ind[20]}", f"RNA_{ind[21]}"]] = rna[[f"RNA_{ind[21]}", f"RNA_{ind[20]}"]].to_numpy()  # RNA swap
+    wrong = assay([ind[22]], 0.7, prot_batch[[prot.columns.get_loc(f"PROT_{ind[1]}_rep")]])
+    prot[f"PROT_{ind[1]}_rep"] = wrong[np.arange(n_genes) != n_genes - 1, 0]  # wrong replicate
+    rec_sex = sex.copy()
+    rec_sex[23] = "female" if sex[23] == "male" else "male"  # recorded-sex error
+
+    rows = []
+    for mod, cols in (("rna", rna.columns), ("protein", prot.columns)):
+        for k, c in enumerate(cols):
+            i = ind.index(c.split("_")[1])
+            rows.append({"sample": c, "individual": ind[i], "family": fam[i], "father": father[i], "mother": "",
+                         "sex": rec_sex[i], "modality": mod,
+                         "batch": f"plex{prot_batch[k] + 1}" if mod == "protein" else "run1"})
+    for i in range(n_ind):
+        rows.append({"sample": f"DNA_{ind[i]}", "individual": ind[i], "family": fam[i], "father": father[i],
+                     "mother": "", "sex": rec_sex[i], "modality": "dna", "batch": "dna1"})
+    sheet = pd.DataFrame(rows)
+    planted = {"rna_swap": [f"RNA_{ind[20]}", f"RNA_{ind[21]}"], "wrong_replicate": f"PROT_{ind[1]}_rep",
+               "sex_error": ind[23]}
+    return {"sheet": sheet, "rna": rna, "protein": prot, "planted": planted, "sex": dict(zip(ind, sex))}
+
+
+def somalier_tables(st: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """somalier-shaped pairs.tsv / samples.tsv for the DNA samples of a study (planted: one DNA duplicate)."""
+    sh = st["sheet"][st["sheet"].modality == "dna"].reset_index(drop=True)
+    dup = (sh.loc[22, "sample"], sh.loc[23, "sample"])  # a DNA mix-up: two individuals, one genotype
+    rows = []
+    for a in range(len(sh)):
+        for b in range(a + 1, len(sh)):
+            ra, rb = sh.loc[a], sh.loc[b]
+            rel = 0.5 if (ra.father == rb.individual or rb.father == ra.individual) else 0.0
+            if {ra["sample"], rb["sample"]} == set(dup):
+                rel = 0.98
+            rows.append({"#sample_a": ra["sample"], "sample_b": rb["sample"], "relatedness": rel, "ibs0": 0, "n": 5000})
+    smp = pd.DataFrame({"#family_id": sh.family, "sample_id": sh["sample"], "depth_mean": 30.0, "n_het": 4000,
+                        "n_hom_ref": 8000, "n_hom_alt": 3000,
+                        "X_n": 300, "X_het": [10 if st["sex"][i] == "male" else 100 for i in sh.individual],
+                        "Y_depth_mean": [15.0 if st["sex"][i] == "male" else 0.2 for i in sh.individual]})
+    return pd.DataFrame(rows), smp
+
+
+def write(outdir: str, seed: int = 1, genotypes_at: str | None = None) -> dict:
+    """Write the study. With genotypes_at (a directory or URL prefix), also write the genome, sites and DNA VCF
+    (uncompressed: bgzip and index them; see tests/data/make_synthetic.sh) and point the DNA rows at the VCF there."""
+    out = Path(outdir)
+    out.mkdir(parents=True, exist_ok=True)
+    st = study(seed=seed)
+    if genotypes_at:
+        genotype_vcf(st, outdir)
+        dna = st["sheet"].modality == "dna"
+        st["sheet"].loc[dna, "file"] = f"{genotypes_at}/dna.vcf.gz"
+        st["sheet"].loc[dna, "index"] = f"{genotypes_at}/dna.vcf.gz.csi"
+    st["sheet"].to_csv(out / "samplesheet.csv", index=False)
+    st["rna"].rename_axis("gene").to_csv(out / "rna_counts.tsv", sep="\t")
+    st["protein"].rename_axis("gene").round(3).to_csv(out / "protein_log2.tsv", sep="\t")
+    pairs, smp = somalier_tables(st)
+    pairs.to_csv(out / "somalier.pairs.tsv", sep="\t", index=False)
+    smp.to_csv(out / "somalier.samples.tsv", sep="\t", index=False)
+    return st
+
+
+def genotype_vcf(st: dict, outdir: str, n_auto: int = 6000, n_x: int = 600, n_y: int = 60, seed: int = 2,
+                 step: int = 20) -> None:
+    """Synthetic genome (chr1, chrX, chrY), a somalier sites VCF and a multi-sample DNA VCF (GT:AD:DP) for the DNA
+    samples of a study: trio children inherit from the recorded father, SYN22 and SYN23 share one genotype (mix-up),
+    and genotypes follow the true sex (SYN23 record is wrong). Uncompressed; bgzip + index them for somalier."""
+    rng = np.random.default_rng(seed)
+    out = Path(outdir)
+    sizes = {"chr1": n_auto * step + 1000, "chrX": n_x * step + 1000, "chrY": n_y * step + 1000}
+    seqs = {c: rng.choice(list("ACGT"), n) for c, n in sizes.items()}
+    with open(out / "genome.fa", "w") as f, open(out / "genome.fa.fai", "w") as fai:
+        for c, s in seqs.items():
+            fai.write(f"{c}\t{len(s)}\t{f.tell() + len(c) + 2}\t60\t61\n")
+            f.write(f">{c}\n" + "\n".join("".join(s[i:i + 60]) for i in range(0, len(s), 60)) + "\n")
+    sites = [(c, 500 + step * i) for c, n in (("chr1", n_auto), ("chrX", n_x), ("chrY", n_y)) for i in range(n)]
+    af = rng.uniform(0.2, 0.8, len(sites))
+    alt = {}
+    for k, (c, p) in enumerate(sites):
+        ref = seqs[c][p - 1]
+        alt[k] = rng.choice([b for b in "ACGT" if b != ref])
+    sh = st["sheet"][st["sheet"].modality == "dna"].reset_index(drop=True)
+    ind = list(sh.individual)
+    true_sex = {i: st["sex"][i] for i in ind}
+    haps = {}
+    for i, r in sh.iterrows():  # two haplotypes per individual; trio child takes one from the recorded father
+        h = (rng.random((2, len(sites))) < af).astype(int)
+        if r.father:
+            h[0] = haps[r.father][rng.integers(0, 2)]
+        haps[r.individual] = h
+    haps[ind[23]] = haps[ind[22]].copy()  # the DNA mix-up
+    true_sex[ind[23]] = true_sex[ind[22]]
+    chrom = np.array([c for c, _ in sites])
+    hdr = ["##fileformat=VCFv4.2"] + [f"##contig=<ID={c},length={n}>" for c, n in sizes.items()] + [
+        '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">',
+        '##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allele depths">',
+        '##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Depth">']
+    with open(out / "sites.vcf", "w") as s, open(out / "dna.vcf", "w") as v:
+        s.write("\n".join(hdr[:4]) + "\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n")
+        v.write("\n".join(hdr) + "\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t" + "\t".join(sh["sample"]) + "\n")
+        for k, (c, p) in enumerate(sites):
+            ref = seqs[c][p - 1]
+            s.write(f"{c}\t{p}\t.\t{ref}\t{alt[k]}\t.\t.\t.\n")
+            cells = []
+            for i in ind:
+                male = true_sex[i] == "male"
+                if c == "chrY" and not male:
+                    cells.append("./.:0,0:0")
+                    continue
+                a = haps[i][:, k]
+                if c != "chr1" and male:
+                    a = np.array([a[0], a[0]])  # hemizygous X and Y in males
+                d = 15 if (c != "chr1" and male) else 30
+                na = int(a.sum())
+                ad = (d - d * na // 2, d * na // 2)
+                cells.append(f"{'0/0' if na == 0 else '0/1' if na == 1 else '1/1'}:{ad[0]},{ad[1]}:{d}")
+            v.write(f"{c}\t{p}\t.\t{ref}\t{alt[k]}\t50\tPASS\t.\tGT:AD:DP\t" + "\t".join(cells) + "\n")
+    # ponytail: X / Y sites carry no pseudo-autosomal region; enough for a sex and identity smoke test

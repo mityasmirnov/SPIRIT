@@ -9,8 +9,18 @@ Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co
 
 ### `Added`
 
+- Sample sheet with individual, family, parents, recorded sex, modality, batch and ancestry per data file.
+- Genotype checks with somalier (extract, relate, ancestry): pair calls for DNA–DNA, DNA–RNA, RNA–RNA and array–DNA,
+  relatedness against the pedigree, DNA sex, CHARR contamination, six conflict classes.
+- Expression checks: RNA–protein, protein–protein and RNA–RNA matching by batch-centred correlation with a robust
+  z-score; sex from RNA (chrY genes, XIST) and protein (chrY proteins).
+- Verdict per data file and per pair; MultiQC tables.
+- Python package `spiritqc` with its container and conda environment; synthetic test study (`-profile test`).
+
 ### `Fixed`
 
 ### `Dependencies`
+
+- somalier 0.3.6 (nf-core modules), MultiQC, Python ≥ 3.10 with numpy, pandas, pyarrow.
 
 ### `Deprecated`

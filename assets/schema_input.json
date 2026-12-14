@@ -1,8 +1,8 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/mityasmirnov/spirit/main/assets/schema_input.json",
+    "$id": "https://raw.githubusercontent.com/mityasmirnov/SPIRIT/main/assets/schema_input.json",
     "title": "mityasmirnov/spirit pipeline - params.input schema",
-    "description": "Schema for the file provided with params.input",
+    "description": "One row per data file (DNA, RNA, protein or array sample) with the individual it is recorded for.",
     "type": "array",
     "items": {
         "type": "object",
@@ -10,24 +10,48 @@
             "sample": {
                 "type": "string",
                 "pattern": "^\\S+$",
-                "errorMessage": "Sample name must be provided and cannot contain spaces",
+                "errorMessage": "sample: a unique id without spaces; it must equal the sample name inside the alignment (read-group SM) or VCF, and the column name in the expression matrices",
                 "meta": ["id"]
             },
-            "fastq_1": {
+            "individual": {
                 "type": "string",
-                "format": "file-path",
-                "exists": true,
-                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 1 must be provided, cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "pattern": "^\\S+$",
+                "errorMessage": "individual: the person the file is recorded for, without spaces",
+                "meta": ["individual"]
             },
-            "fastq_2": {
+            "family": { "type": "string", "pattern": "^\\S*$", "meta": ["family"] },
+            "father": { "type": "string", "pattern": "^\\S*$", "meta": ["father"] },
+            "mother": { "type": "string", "pattern": "^\\S*$", "meta": ["mother"] },
+            "sex": {
+                "type": "string",
+                "enum": ["male", "female", "unknown", ""],
+                "errorMessage": "sex: male, female, unknown or empty",
+                "meta": ["sex"]
+            },
+            "modality": {
+                "type": "string",
+                "enum": ["dna", "rna", "protein", "array"],
+                "errorMessage": "modality: dna, rna, protein or array",
+                "meta": ["modality"]
+            },
+            "batch": { "type": "string", "pattern": "^\\S*$", "meta": ["batch"] },
+            "ancestry": { "type": "string", "pattern": "^\\S*$", "meta": ["ancestry"] },
+            "file": {
                 "type": "string",
                 "format": "file-path",
                 "exists": true,
-                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "pattern": "^\\S+\\.(bam|cram|vcf\\.gz|bcf)$",
+                "errorMessage": "file: BAM, CRAM, VCF.GZ or BCF for genotype checks; leave empty for protein samples and for RNA checked by expression only"
+            },
+            "index": {
+                "type": "string",
+                "format": "file-path",
+                "exists": true,
+                "pattern": "^\\S+\\.(bai|crai|csi|tbi)$",
+                "errorMessage": "index: BAI, CRAI, CSI or TBI of the file"
             }
         },
-        "required": ["sample", "fastq_1"]
+        "required": ["sample", "individual", "modality"],
+        "dependentRequired": { "file": ["index"] }
     }
 }

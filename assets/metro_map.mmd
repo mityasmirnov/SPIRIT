@@ -1,0 +1,39 @@
+%%metro title: mityasmirnov/spirit
+%%metro mode: light
+%%metro line: dna | Genotype checks | #475569
+%%metro line: rna | RNA expression | #2f6fb0
+%%metro line: protein | Protein expression | #d4572a
+%%metro line: qc | Verdict and report | #94a3b8
+graph LR
+    subgraph inputs [Inputs]
+        aln([BAM / CRAM / VCF])
+        rnam([RNA matrix])
+        protm([protein matrix])
+    end
+    subgraph genotype [Genotype fingerprints]
+        extract[somalier extract]
+        relate[somalier relate]
+        ancestry[somalier ancestry]
+        dnacalls[pair calls, sex, conflicts]
+    end
+    subgraph expression [Expression matching]
+        exmatch[expression match]
+        exsex[expression sex]
+    end
+    subgraph report [Verdict]
+        verdict[verdict per file]
+        multiqc[MultiQC]
+    end
+    aln -->|dna| extract
+    extract -->|dna| relate
+    extract -->|dna| ancestry
+    relate -->|dna| dnacalls
+    ancestry -->|dna| dnacalls
+    rnam -->|rna| exmatch
+    protm -->|protein| exmatch
+    rnam -->|rna| exsex
+    protm -->|protein| exsex
+    dnacalls -->|dna| verdict
+    exmatch -->|rna,protein| verdict
+    exsex -->|rna,protein| verdict
+    verdict -->|qc| multiqc

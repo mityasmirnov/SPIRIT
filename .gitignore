@@ -10,3 +10,6 @@ null/
 .lineage/
 .nf-test/
 .nf-test.log
+__pycache__/
+*.egg-info/
+.pytest_cache/

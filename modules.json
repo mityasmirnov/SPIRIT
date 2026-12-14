@@ -9,6 +9,26 @@
                         "branch": "master",
                         "git_sha": "98403d15b0e50edae1f3fec5eae5e24982f1fade",
                         "installed_by": ["modules"]
+                    },
+                    "somalier/ancestry": {
+                        "branch": "master",
+                        "git_sha": "b836d6569438c5e69f224dc359b712b8fd81c937",
+                        "installed_by": ["modules"]
+                    },
+                    "somalier/extract": {
+                        "branch": "master",
+                        "git_sha": "cb523f66bc092e7e0a64f8b29734f6d1b6a94c0b",
+                        "installed_by": ["modules"]
+                    },
+                    "somalier/relate": {
+                        "branch": "master",
+                        "git_sha": "cb523f66bc092e7e0a64f8b29734f6d1b6a94c0b",
+                        "installed_by": ["modules"]
+                    },
+                    "verifybamid/verifybamid2": {
+                        "branch": "master",
+                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+                        "installed_by": ["modules"]
                     }
                 }
             },

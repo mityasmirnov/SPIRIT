@@ -34,6 +34,6 @@ Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co
 ### `Dependencies`
 
 - somalier 0.3.6 (nf-core modules), MultiQC, Python ≥ 3.10 with numpy, pandas, pyarrow.
-- Image `ghcr.io/mityasmirnov/spiritqc:0.1.0dev`, digest `sha256:c63977b9e5409be4146b5591ca51ec44eb313daaa0493a2f48786c40e035c37b` (pushed 2026-12-16).
+- Image `ghcr.io/mityasmirnov/spiritqc:0.1.0dev`, digest `sha256:12192847b03b339a6b7b81612c6c65107d5d2ab1ac8ec9a858daef86ddd072e5` (pushed 2026-12-16).
 
 ### `Deprecated`

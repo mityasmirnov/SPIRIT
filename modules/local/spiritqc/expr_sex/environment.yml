@@ -10,5 +10,4 @@ dependencies:
   - pyarrow
   - pip
   - pip:
-      # ponytail: dev branch until the first release tag; pin to the tag at release
-      - "spiritqc @ git+https://github.com/mityasmirnov/SPIRIT@dev"
+      - "spiritqc @ git+https://github.com/mityasmirnov/SPIRIT@v0.1.0"

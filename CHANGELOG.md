@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## v0.1.0dev - [unreleased<!-- TODO nf-core: replace with date on release -->]
+## v0.1.0 - [2026-12-16]
 
 Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co.re/) template.
 
@@ -34,6 +34,6 @@ Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co
 ### `Dependencies`
 
 - somalier 0.3.6 (nf-core modules), MultiQC, Python ≥ 3.10 with numpy, pandas, pyarrow.
-- Image `ghcr.io/mityasmirnov/spiritqc:0.1.0dev`, digest `sha256:12192847b03b339a6b7b81612c6c65107d5d2ab1ac8ec9a858daef86ddd072e5` (pushed 2026-12-16).
+- Image `ghcr.io/mityasmirnov/spiritqc:0.1.0`, digest `sha256:5d4e71f8b641317e3abdf801614187e60233ba9f949a649021d6ea2befbe19b8`.
 
 ### `Deprecated`

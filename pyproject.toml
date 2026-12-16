@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spiritqc"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "SPIRIT: sample identity, sex, relatedness and integrity checks across DNA, RNA and protein data."
 readme = "README.md"
 license = {text = "MIT"}

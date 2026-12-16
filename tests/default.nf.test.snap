@@ -9,22 +9,22 @@
                     "somalier": "0.3.6"
                 },
                 "SPIRITQC_DNA": {
-                    "spiritqc": "0.1.0.dev0"
+                    "spiritqc": "0.1.0"
                 },
                 "SPIRITQC_EXPR_MATCH": {
-                    "spiritqc": "0.1.0.dev0"
+                    "spiritqc": "0.1.0"
                 },
                 "SPIRITQC_EXPR_SEX": {
-                    "spiritqc": "0.1.0.dev0"
+                    "spiritqc": "0.1.0"
                 },
                 "SPIRITQC_PEDIGREE": {
-                    "spiritqc": "0.1.0.dev0"
+                    "spiritqc": "0.1.0"
                 },
                 "SPIRITQC_VERDICT": {
-                    "spiritqc": "0.1.0.dev0"
+                    "spiritqc": "0.1.0"
                 },
                 "Workflow": {
-                    "mityasmirnov/spirit": "v0.1.0dev"
+                    "mityasmirnov/spirit": "v0.1.0"
                 }
             },
             [
@@ -147,7 +147,7 @@
                 "spirit.samples_mqc.tsv:md5,600bd051a6c9f56c9106a06c765df48a"
             ]
         ],
-        "timestamp": "2026-12-16T15:48:02.049846436",
+        "timestamp": "2026-12-16T17:31:40.121294623",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

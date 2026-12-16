@@ -3,7 +3,7 @@ process SPIRITQC_PEDIGREE {
     label 'process_single'
 
     conda "${moduleDir}/environment.yml"
-    container "ghcr.io/mityasmirnov/spiritqc:0.1.0dev"
+    container "ghcr.io/mityasmirnov/spiritqc:0.1.0"
 
     input:
     tuple val(meta), path(pairs), path(sex, stageAs: 'sex/*')

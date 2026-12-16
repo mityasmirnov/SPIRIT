@@ -22,6 +22,7 @@ nextflow_pipeline {
             // the DNA mix-up (two individuals, one genotype) is found by every tool
             assert table.findAll { r -> r.sample in ['DNA_SYN22', 'DNA_SYN23'] }.every { r -> r.status == 'fail' }
             assert table.count { r -> r.status == 'pass' } == 63
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/spirit_software_mqc_versions.yml")).match()
         }
     }
 
@@ -39,6 +40,7 @@ nextflow_pipeline {
             def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
             assert rows.size() == 77
             assert rows.findAll { l -> l.contains('DNA_SYN22') }.every { l -> l.endsWith('fail') }
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/spirit_software_mqc_versions.yml")).match()
         }
     }
 
@@ -56,6 +58,7 @@ nextflow_pipeline {
             def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
             assert rows.size() == 77
             assert rows.findAll { l -> l.contains('DNA_SYN22') }.every { l -> l.endsWith('fail') }
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/spirit_software_mqc_versions.yml")).match()
         }
     }
 }

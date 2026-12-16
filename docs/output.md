@@ -43,6 +43,18 @@ The directories listed below will be created in the results directory after the 
 
 </details>
 
+### Pedigree curation
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `spiritqc/spirit.ped`: curated six-column PED file (family, individual, father, mother, sex 1 / 2 / 0, phenotype 0)
+  for drawing tools; recorded links kept, molecular sex only where the record has none, unsampled parents added.
+- `spiritqc/spirit.pedigree_review.tsv`: `issue`, `family`, `individual_a`, `individual_b`, `evidence` (relationship,
+  relatedness, IBS0 fraction, or the sexes) and `suggestion`.
+
+</details>
+
 ### Expression checks
 
 <details markdown="1">
@@ -50,7 +62,8 @@ The directories listed below will be created in the results directory after the 
 
 - `spiritqc/`
   - `<a>_<b>.expr_pairs.tsv` (for example `rna_protein.expr_pairs.tsv`): one row per recorded pair of files of one
-    individual. `r`: correlation with the recorded partner; `z`: robust z of `r` against the sample's correlations with
+    individual (`expected` = same), plus pairs of different individuals with the same profile (`expected` = different,
+    `conflict` 8). `r`: correlation with the recorded partner; `z`: robust z of `r` against the sample's correlations with
     all other samples; `rank`: rank of the recorded partner; `best_partner`, `best_r`: the best-correlated sample;
     `n_features`: shared genes used; `call`.
   - `<modality>_sex.expr_sex.tsv`: `sex_score` (chrY level minus XIST level, standardised), `sex_predicted`,
@@ -74,7 +87,8 @@ The directories listed below will be created in the results directory after the 
 
 Conflict classes: 1 same individual, different genotype; 2 different individuals, same genotype; 3 recorded parent and
 child not first-degree; 4 first-degree relatives across families; 5 molecular sex differs from the recorded sex;
-6 genetic ancestry differs from the record; 7 molecular sex differs between the modalities of one individual.
+6 genetic ancestry differs from the record; 7 molecular sex differs between DNA and RNA of one individual;
+8 possible duplicate expression profile (check); 9 protein sex differs (low reliability; status check).
 
 ### MultiQC
 

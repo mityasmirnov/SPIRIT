@@ -73,7 +73,7 @@ def overview(outdir):
     node(s, *dna, "DNA", C.DNA)
     node(s, *rna, "RNA", C.RNA)
     node(s, *prot, "protein", C.PROTEIN)
-    s.t(60, top + 392, "per file: sex; DNA also ancestry and contamination", size=9.5, fill=MUTED)
+    s.t(60, top + 392, "per file: sex (all three); ancestry (DNA, RNA); duplicates", size=9.5, fill=MUTED)
 
     # Panel 2: expression matching, worked example
     r = expression_rows()

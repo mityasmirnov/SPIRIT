@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import __version__, dna, expr, sex, simulate, verdict
+from . import __version__, dna, expr, pedigree, sex, simulate, verdict
 
 SHEET_COLS = ["sample", "individual", "family", "father", "mother", "sex", "modality"]  # optional: batch, condition, ancestry
 
@@ -37,7 +37,8 @@ def expected_pairs(sheet: pd.DataFrame, mod_a: str, mod_b: str) -> pd.DataFrame:
 def cmd_expr_match(a):
     sheet = read_sheet(a.samplesheet)
     ma = expr.read_matrix(a.matrix_a)
-    mb = ma if a.matrix_b in (None, a.matrix_a) else expr.read_matrix(a.matrix_b)
+    # one modality = one matrix (the pipeline stages it twice under different names)
+    mb = ma if a.matrix_b in (None, a.matrix_a) or a.modality_a == a.modality_b else expr.read_matrix(a.matrix_b)
     res = expr.match(ma, mb, expected_pairs(sheet, a.modality_a, a.modality_b), log_a=a.log_a, log_b=a.log_b,
                      pcs=a.pcs, batch=dict(zip(sheet["sample"], sheet["batch"])) if "batch" in sheet else None,
                      individual=dict(zip(sheet["sample"], sheet["individual"])), min_features=a.min_features, t_match=a.t_match, t_mismatch=a.t_mismatch)
@@ -49,7 +50,9 @@ def cmd_expr_sex(a):
     sheet = read_sheet(a.samplesheet)
     markers = sex.CHRY_PROTEIN if a.modality == "protein" else sex.CHRY
     res = sex.call(sex.score(expr.read_matrix(a.matrix), a.log, markers))
-    dna.sex_conflicts(res, sheet).assign(source=a.modality).to_csv(a.out, sep="\t", index=False)
+    # protein sex is analysed but less reliable than DNA or RNA sex: its discrepancies only ask for a check
+    out = dna.sex_conflicts(res, sheet).assign(source=a.modality, reliability="low" if a.modality == "protein" else "high")
+    out.to_csv(a.out, sep="\t", index=False)
 
 
 def cmd_dna(a):
@@ -58,6 +61,19 @@ def cmd_dna(a):
     out["sex"].assign(source="dna").to_csv(f"{a.prefix}.dna_sex.tsv", sep="\t", index=False)
     if "ancestry" in out:
         out["ancestry"].to_csv(f"{a.prefix}.ancestry.tsv", sep="\t", index=False)
+
+
+def cmd_pedigree(a):
+    sheet = read_sheet(a.samplesheet)
+    pairs = dna._read(a.pairs)
+    sx = pd.concat([pd.read_csv(p, sep="\t") for p in a.sex]) if a.sex else None
+    mixed = set(sx.loc[sx.get("excess_heterozygosity", pd.Series(False, index=sx.index)) == True, "sample"]) \
+        if sx is not None else set()  # noqa: E712
+    ped, rev = pedigree.review(sheet, pairs, sx, mixed)
+    ped.to_csv(f"{a.prefix}.ped", sep="\t", index=False, header=False)
+    rev.to_csv(f"{a.prefix}.pedigree_review.tsv", sep="\t", index=False)
+    verdict.mqc(rev, "Pedigree review", "Recorded pedigree against the genetics: suggested corrections with evidence.",
+                f"{a.prefix}.pedigree_review_mqc.tsv")
 
 
 def read_freemix(paths: list[str]) -> dict:
@@ -131,6 +147,13 @@ def main(argv=None):
     v.add_argument("--max-contamination", type=float, default=0.03, help="DNA contamination estimate above this: check")
     v.add_argument("--prefix", required=True)
     v.set_defaults(fn=cmd_verdict)
+
+    g = sub.add_parser("pedigree", help="curated PED file and a review of the recorded pedigree against the genetics")
+    g.add_argument("--samplesheet", required=True)
+    g.add_argument("--pairs", required=True, help="somalier pairs.tsv")
+    g.add_argument("--sex", nargs="*", default=[], help="sex tables (dna and expression)")
+    g.add_argument("--prefix", required=True)
+    g.set_defaults(fn=cmd_pedigree)
 
     m = sub.add_parser("simulate", help="write a synthetic study (test data)")
     m.add_argument("--outdir", required=True)

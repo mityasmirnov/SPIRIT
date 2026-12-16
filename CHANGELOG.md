@@ -16,6 +16,12 @@ Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co
   z-score; sex from RNA (chrY genes, XIST) and protein (chrY proteins).
 - Verdict per data file and per pair; MultiQC tables.
 - Optional VerifyBamID2 contamination estimate (FREEMIX) beside somalier's CHARR; test on public nf-core data.
+- Pedigree curation (`spiritqc pedigree`): curated PED file for drawing tools and a review table of corrections
+  suggested by the genetics (sex, parent sex, parent links, siblings, relatives across families, duplicates).
+- Duplicates per modality: DNA and RNA by genotype (somalier), RNA and protein by expression profile (class 8).
+- Protein sex analysed by default; its discrepancies are a check (class 9), not a failure.
+- Documentation: every check by modality, tool and status (implemented or planned); metro map with ancestry, sex per
+  modality, duplicates and pedigree curation.
 - Method changes: expression matching removes min(20, samples / 40) principal
   components and each sample's median; optional `condition` column; first-degree pairs split by IBS0; excess
   heterozygosity flag (possible mixture) whose pairs give no relationship evidence; DNA sex thresholds and Y-depth rule
@@ -28,6 +34,6 @@ Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co
 ### `Dependencies`
 
 - somalier 0.3.6 (nf-core modules), MultiQC, Python ≥ 3.10 with numpy, pandas, pyarrow.
-- Image `ghcr.io/mityasmirnov/spiritqc:0.1.0dev`, digest `sha256:c63977b9e5409be4146b5591ca51ec44eb313daaa0493a2f48786c40e035c37b` (pushed 2026-12-16).
+- Image `ghcr.io/mityasmirnov/spiritqc:0.1.0dev`, digest `sha256:12192847b03b339a6b7b81612c6c65107d5d2ab1ac8ec9a858daef86ddd072e5` (pushed 2026-12-16).
 
 ### `Deprecated`

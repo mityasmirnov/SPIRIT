@@ -6,19 +6,8 @@ DNA (exome, genome, genotyping arrays), RNA-seq and proteomics.
 
 ## Questions SPIRIT answers
 
-| Check | Question | Inputs | Method (default) |
-|---|---|---|---|
-| DNA–DNA | Do two DNA files that should be the same individual share a genotype, and do different individuals not? | BAM / CRAM / VCF | somalier fingerprints at common SNPs; relatedness, IBS0, homozygous concordance |
-| DNA–RNA | Is the RNA-seq sample from the recorded individual? | DNA BAM / VCF + RNA BAM | somalier on the RNA alignment (expressed common SNPs) |
-| RNA–RNA | Are two RNA samples (replicates, re-sequencing) from the same individual? | RNA BAM | somalier |
-| array–DNA | Does the genotyping array agree with sequencing? | array VCF + DNA | somalier (array VCF as input) |
-| RNA–protein | Is the proteome from the same individual as the RNA? | RNA counts + protein intensities | rank of the expected partner in the gene-wise correlation of standardised expression |
-| protein–protein | Are two proteomes (replicates) from the same individual? | protein intensities | replicate correlation against the cohort |
-| DNA–protein | Is the proteome from the recorded DNA? | genotypes + protein / peptide z | cis-effect model (planned, phase 2) |
-| Sex | Does the molecular sex agree with the recorded sex, per modality? | DNA, RNA, protein | DNA: X heterozygosity + Y depth (somalier); RNA: XIST vs chrY genes; protein: chrY proteins |
-| Ancestry | Does the genetic ancestry agree with the record? | DNA | somalier ancestry, projection on a labelled 1000 Genomes reference |
-| Relatedness | Do recorded families agree with the genetics? | DNA, pedigree | somalier relatedness against the pedigree |
-| Contamination | Is a DNA sample a mixture of two individuals? | BAM / CRAM | somalier CHARR estimate; VerifyBamID2 FREEMIX (optional, SVD reference) |
+The checks, per modality, with their tools and status (implemented or planned), are listed in the README
+("What it does"); this note keeps the reasoning.
 
 ## Calls
 
@@ -32,22 +21,15 @@ Every expected pair gets one call:
 A missing modality is a coverage gap, not an error. SPIRIT reports swaps by type (for example RNA↔protein, DNA↔RNA, or RNA
 from a relative): a MISMATCH whose best partner is another sample of the study is reported with that partner.
 
-Conflicts are reported in seven classes:
-
-1. same individual, different genotype;
-2. different individuals, same genotype (duplicate or mislabel);
-3. recorded parent–child pair that is not first-degree;
-4. first-degree relatives across different families;
-5. molecular sex differs from the recorded sex;
-6. genetic ancestry differs from the record;
-7. molecular sex differs between the modalities of one individual.
+The nine conflict classes are listed in the README.
 
 ## Pipeline layout
 
 - nf-core modules used: `somalier/extract`, `somalier/relate`, `somalier/ancestry`, `verifybamid/verifybamid2`
   (optional), `multiqc`.
-- Local modules (Python package `spiritqc`, one container): expression matching (RNA–protein, protein–protein),
-  expression sex (RNA, protein), cross-modality sex concordance, conflict classes from the somalier pairs and the pedigree, and the final verdict table.
+- Local modules (Python package `spiritqc`, one container): expression matching and expression duplicates (RNA–protein,
+  RNA–RNA, protein–protein), expression sex (RNA, protein), DNA calls and conflict classes from the somalier pairs,
+  pedigree curation (PED + review), cross-modality sex concordance and the final verdict table.
 - One sample sheet: one row per data file, with the individual, family, recorded sex, modality and file paths.
 - MultiQC report: one section per check, plain-language titles, plus the verdict table.
 

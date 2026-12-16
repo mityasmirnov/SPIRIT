@@ -20,12 +20,15 @@ def test_planted_errors_found_and_clean_samples_pass(tmp_path):
               "--sex", str(d / "rs.tsv"), str(d / "ps.tsv"), str(d / "t.dna_sex.tsv"), "--prefix", str(d / "spirit")])
     v = pd.read_csv(d / "spirit.samples.tsv", sep="\t").set_index("sample")
 
-    # planted: RNA swap of SYN20 / SYN21, a replicate of SYN01 that is SYN22, recorded-sex error of SYN23,
-    # one DNA mix-up (SYN22 and SYN23 share a genotype)
+    # planted: RNA swap of SYN20 / SYN21, a replicate of SYN01 that is SYN22, recorded-sex error of SYN23 (protein sex:
+    # low reliability, so only a check), one DNA mix-up (SYN22 and SYN23 share a genotype)
     expected_fail = {"RNA_SYN20", "RNA_SYN21", "PROT_SYN20", "PROT_SYN21", "RNA_SYN01", "PROT_SYN01", "PROT_SYN01_rep",
-                     "RNA_SYN23", "PROT_SYN23", "DNA_SYN23", "DNA_SYN22"}
+                     "RNA_SYN23", "DNA_SYN23", "DNA_SYN22"}
+    # checks: protein sex (low reliability); SYN22's RNA and proteome, whose best partner is the mislabelled replicate
+    expected_check = {"PROT_SYN23", "RNA_SYN22", "PROT_SYN22"}
     assert set(v.index[v.status == "fail"]) == expected_fail
-    assert (v.drop(index=list(expected_fail)).status == "pass").all()
+    assert set(v.index[v.status == "check"]) == expected_check
+    assert "low reliability" in v.at["PROT_SYN23", "conflicts"]
     assert "molecular sex differs" in v.at["DNA_SYN23", "conflicts"]
     assert "same genotype" in v.at["DNA_SYN22", "conflicts"]
     rp = pd.read_csv(d / "rp.tsv", sep="\t").set_index("sample_a")
@@ -92,3 +95,38 @@ def test_person_in_two_families():
     pairs = pd.DataFrame({"sample_a": ["A", "A"], "sample_b": ["B", "C"], "relatedness": 0.5, "ibs0": 0, "n": 5000})
     out = dna.pair_calls(pairs, sheet)
     assert out.sample_b.tolist() == ["C"] and out.conflict.tolist() == [4]
+
+
+def test_pedigree_review_and_ped():
+    from spiritqc import pedigree
+    sheet = pd.DataFrame({
+        "sample": ["D_F", "D_M", "D_C", "D_S", "D_X"], "individual": ["F", "M", "C", "S", "X"],
+        "family": ["A", "A", "A", "A", "B"], "father": ["", "", "F", "", ""], "mother": ["", "", "", "", ""],
+        "sex": ["female", "female", "male", "male", "male"], "modality": "dna"})
+    pairs = pd.DataFrame({"sample_a": ["D_F", "D_M", "D_C", "D_C", "D_S"] + [f"D_{i}" for i in "FMCSX" for _ in range(0)],
+                          "sample_b": ["D_C", "D_C", "D_S", "D_X", "D_X"],
+                          "relatedness": [0.5, 0.5, 0.5, 0.5, 0.0], "ibs0": [0, 0, 175, 0, 700], "n": 10000})
+    # an unrelated baseline: many unrelated pairs with IBS0 fraction 0.07
+    base = pd.DataFrame({"sample_a": "U1", "sample_b": [f"U{i}" for i in range(2, 60)], "relatedness": 0.0,
+                         "ibs0": 700, "n": 10000})
+    sex = pd.DataFrame({"sample": ["D_F", "D_M", "D_C"], "sex_predicted": ["male", "female", "male"], "conflict": None})
+    ped, rev = pedigree.review(sheet, pd.concat([pairs, base]), sex)
+    issues = set(zip(rev.issue, rev.individual_a, rev.individual_b))
+    assert ("sex", "F", "") in issues                                 # recorded female, molecular male
+    assert ("parent-child not recorded", "C", "M") in issues          # the mother link is missing
+    assert ("siblings without shared parents", "C", "S") in issues    # full siblings, parents not recorded alike
+    assert ("first-degree across families", "C", "X") in issues
+    assert set(ped.individual) == {"F", "M", "C", "S", "X"} and ped.shape[1] == 6
+
+
+def test_expression_duplicates_need_strength_and_another_batch():
+    import numpy as np
+    from spiritqc import expr
+    names = [f"S{i}" for i in range(40)]
+    r = pd.DataFrame(np.random.default_rng(0).normal(0, 0.02, (40, 40)), index=names, columns=names)
+    r.loc["S0", "S1"] = r.loc["S1", "S0"] = 0.6       # strong mutual best partners
+    r.loc["S2", "S3"] = r.loc["S3", "S2"] = 0.6
+    ind = {s: s for s in names}
+    batch = {s: "b1" for s in names} | {"S1": "b2"}  # S0 / S1 across batches; S2 / S3 within one
+    pairs = {(d["sample_a"], d["sample_b"]) for d in expr.duplicates(r, ind, 8.0, 1000, batch)}
+    assert pairs == {("S0", "S1")}

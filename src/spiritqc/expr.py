@@ -104,7 +104,35 @@ def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bo
         best = rr.idxmax()
         same_ind = best == sb or (individual is not None and individual.get(best) == individual.get(sb))
         call = ("MATCH" if same_ind and z >= t_match else "MISMATCH" if not z >= t_mismatch else "AMBIGUOUS")
-        rows.append({**row, "r": float(rr[sb]), "z": float(z), "rank": int((rr > rr[sb]).sum()) + 1,
+        rows.append({**row, "expected": "same", "r": float(rr[sb]), "z": float(z), "rank": int((rr > rr[sb]).sum()) + 1,
                      "best_partner": best, "best_r": float(rr.max()), "call": call})
-    cols = ["sample_a", "sample_b", "n_features", "r", "z", "rank", "best_partner", "best_r", "call"]
+    if b is a and individual is not None and n >= min_features:
+        rows += duplicates(r, individual, T_DUPLICATE, n, batch)
+    cols = ["sample_a", "sample_b", "n_features", "expected", "r", "z", "rank", "best_partner", "best_r", "call", "conflict"]
     return pd.DataFrame(rows, columns=cols)
+
+
+T_DUPLICATE = 8.0
+
+
+def duplicates(r: pd.DataFrame, individual: dict, t: float, n: int, batch: dict | None = None) -> list[dict]:
+    """Files of different individuals with the same profile (a duplicated sample, a mislabel, or one person under two
+    ids): each is the other's best partner, with z >= t from both sides, and the two are in different batches.
+
+    Files processed together stay similar after batch centring, so within-batch similarity is no evidence; and
+    expression similarity is weaker than a shared genotype, so these pairs are a check (class 8), not a failure."""
+    best, zbest = {}, {}
+    for s in r.index:
+        rr = r.loc[s].drop(s, errors="ignore")
+        med, mad = rr.median(), (rr - rr.median()).abs().median() * 1.4826
+        best[s] = rr.idxmax()
+        zbest[s] = (rr.max() - med) / mad if mad > 0 else np.nan
+    rows = []
+    for s, o in best.items():
+        cross = batch is None or batch.get(s, "") != batch.get(o, "")
+        if s < o and best.get(o) == s and individual.get(s) != individual.get(o) and zbest[s] >= t and zbest[o] >= t \
+                and cross:
+            rows.append({"sample_a": s, "sample_b": o, "n_features": n, "expected": "different", "r": float(r.at[s, o]),
+                         "z": float(min(zbest[s], zbest[o])), "rank": 1, "best_partner": o, "best_r": float(r.at[s, o]),
+                         "call": "MISMATCH", "conflict": 8})
+    return rows

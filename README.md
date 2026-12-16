@@ -13,21 +13,34 @@ data enter an analysis.
 
 ## What it does
 
-| Check | Question | Method |
-|---|---|---|
-| DNA–DNA | Do files recorded for one individual share one genotype, and do files of different individuals differ? | somalier fingerprints at common SNPs: relatedness, IBS0, homozygous concordance |
-| DNA–RNA, RNA–RNA | Is the RNA-seq sample from the recorded individual? | somalier on the RNA alignment (expressed common SNPs) |
-| array–DNA | Does the genotyping array agree with sequencing? | somalier with the array VCF as input |
-| RNA–protein | Is the proteome from the same individual as the RNA? | correlation of standardised expression; the recorded partner must stand out |
-| protein–protein | Are replicate proteomes from the same individual? | the same correlation test within the protein matrix |
-| Relatedness | Do the recorded families agree with the genetics? | somalier relatedness against the recorded parents and families |
-| Sex, per modality | Does the molecular sex of each file agree with the record and with the other modalities? | DNA: X heterozygosity and Y depth; RNA: XIST and chrY genes; protein (optional, `--protein_sex`): proteins with Y-specific peptides (RPS4Y1, DDX3Y, EIF1AY); then concordance across the files of one individual |
-| Ancestry | Does the genetic ancestry agree with the record? | somalier ancestry on a labelled reference panel (optional) |
-| Contamination | Is a DNA sample a mixture of two individuals? | excess heterozygosity (robust z > 5; such a file looks related to everyone, so its pairs are not used as relationship evidence); somalier contamination estimate (CHARR); VerifyBamID2 FREEMIX when an SVD reference is given (`--verifybamid_svd_prefix`) |
+Each check names its modality, its tool and whether it runs now (**yes**) or is planned.
+
+| Check | Modality | Method / tool | Runs |
+|---|---|---|---|
+| **Identity of recorded pairs** | DNA–DNA (exome, genome, repeats), array–DNA | somalier fingerprints: relatedness, IBS0, homozygous concordance | yes |
+| | DNA–RNA, RNA–RNA | somalier on RNA alignments (expressed common SNPs) | yes |
+| | RNA–protein | correlation of standardised expression; the recorded partner must stand out | yes |
+| | RNA–RNA, protein–protein | the same correlation within one matrix (within one `condition`) | yes |
+| | DNA–protein | genotype against protein / peptide cis effects | planned |
+| **Duplicates** (two recorded individuals, one source) | DNA, array | somalier: relatedness ≈ 1 between different individuals | yes |
+| | RNA | somalier on RNA alignments (genotype); expression profile (mutual best partners across batches, a check) | yes |
+| | protein | expression profile (mutual best partners across batches, a check) | yes |
+| **Sex**, per modality | DNA, array | X heterozygosity relative to the autosomes; Y depth where measured | yes |
+| | RNA | XIST against chrY genes, two-component mixture | yes |
+| | protein | proteins with Y-specific peptides (RPS4Y1, DDX3Y, EIF1AY); lower reliability: a discrepancy is a check | yes |
+| | across modalities | DNA and RNA sex of one individual must agree; protein sex is compared as a check | yes |
+| **Ancestry** | DNA, array, RNA | somalier ancestry: projection onto the labelled 1000 Genomes panel | yes (with a reference panel) |
+| | DNA | PCA projection onto 1000 Genomes / HGDP (plink2) | planned |
+| | DNA | gnomAD ancestry classifier, run as published | planned |
+| | protein | ancestry from protein levels (cis effects) | planned |
+| **Relatedness and pedigree** | DNA, array | relationships from relatedness + IBS0, against the recorded parents and families | yes |
+| **Pedigree curation** | DNA, array, sex calls | curated PED file for drawing tools, and a review table of suggested corrections | yes |
+| **Contamination** | DNA | excess heterozygosity (possible mixture); somalier CHARR | yes |
+| | DNA | VerifyBamID2 FREEMIX (`--verifybamid_svd_prefix`) | yes (optional) |
 
 Every expected pair gets one call: **MATCH**, **AMBIGUOUS**, **MISMATCH** or **NOT TESTABLE** (too little shared
 signal). A missing modality is a coverage gap, not an error. When a pair is a MISMATCH, SPIRIT reports the best partner
-in the study, so a swap is shown together with its other half. Genotype and sex problems are also reported in seven classes:
+in the study, so a swap is shown together with its other half. Problems are also reported in nine classes:
 
 1. same individual, different genotype;
 2. different individuals, same genotype;
@@ -35,10 +48,13 @@ in the study, so a swap is shown together with its other half. Genotype and sex 
 4. first-degree relatives across families;
 5. molecular sex differs from the recorded sex;
 6. genetic ancestry differs from the record;
-7. molecular sex differs between the modalities of one individual.
+7. molecular sex differs between DNA and RNA of one individual;
+8. possible duplicate expression profile: two individuals' files are each other's best partner, strongly and across
+   batches (a check; a shared genotype, class 2, confirms a duplicate);
+9. protein sex differs from the record or the other modalities (low reliability: a check, not a failure).
 
-Each data file then gets a status: **fail** (a MISMATCH or a conflict), **check** (AMBIGUOUS, or contamination above the
-threshold) or **pass**. Details: [docs/DESIGN.md](docs/DESIGN.md) and [docs/output.md](docs/output.md).
+Each data file then gets a status: **fail** (a MISMATCH or a conflict of classes 1–7), **check** (AMBIGUOUS, classes 8 and 9,
+a possible mixture, or contamination above the threshold) or **pass**. Details: [docs/DESIGN.md](docs/DESIGN.md) and [docs/output.md](docs/output.md).
 
 ### How the genotype checks work
 
@@ -52,6 +68,22 @@ split by IBS0 (sites where the two are opposite homozygotes) relative to unrelat
 for parent and child, about a quarter for full siblings, about half for second-degree relatives. Sex comes from the X
 heterozygosity relative to the autosomes and, where Y sites were measured with depth, the Y depth.
 It is computed for DNA and array files only, because RNA shows skewed X inactivation.
+
+### How the pedigree is curated
+
+The recorded pedigree (family, father, mother, sex) is compared with the genetics: relationships from relatedness and
+IBS0 between all DNA files, and the molecular sex (agreeing DNA and RNA calls). SPIRIT changes nothing silently. It
+writes `spirit.ped`, a standard six-column PED file for drawing tools (kinship2, pedigreejs, Madeline): it keeps the
+recorded links, takes the molecular sex only where the record has none, and adds unsampled parents as their own rows.
+Next to it, `spirit.pedigree_review.tsv` lists every disagreement with its evidence and a suggestion:
+
+- recorded sex differs from the molecular sex;
+- a recorded father who is female, or a mother who is male;
+- a recorded parent who is not first-degree;
+- parent and child (IBS0 near 0) without a recorded link;
+- full siblings (IBS0 near a quarter of the unrelated level) without the same recorded parents;
+- first-degree relatives in different families;
+- two individuals with one genotype.
 
 ### How the expression checks work
 
@@ -83,10 +115,11 @@ Test run on a synthetic study (no real data; 24 individuals, 76 files, 4 planted
 nextflow run mityasmirnov/spirit -profile test,docker --outdir results
 ```
 
-Expected output: `results/spiritqc/spirit.samples.tsv` lists 76 files; 65 pass and 11 fail. The failures are exactly the
-four planted errors and their partners: an RNA swap between two individuals (2 RNA and 2 protein files), a protein
-replicate from another individual (3 files), a recorded-sex error (2 files) and a DNA mix-up (2 files; one of
-them also shows the sex error).
+Expected output: `results/spiritqc/spirit.samples.tsv` lists 76 files; 63 pass, 3 check and 10 fail. The failures are
+the four planted errors and their partners: an RNA swap between two individuals (2 RNA and 2 protein files), a protein
+replicate from another individual (3 files), a recorded-sex error (the RNA file; the protein file shows it as a
+low-reliability check) and a DNA mix-up (2 files; one also shows the sex error). The other two checks are the RNA and
+proteome of the individual whose replicate was mislabelled: their best partner is a file recorded for someone else.
 
 ### Your data
 

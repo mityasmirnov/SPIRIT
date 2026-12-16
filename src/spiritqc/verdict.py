@@ -6,6 +6,7 @@ import pandas as pd
 from .dna import CONFLICTS
 
 ORDER = {"MISMATCH": 0, "AMBIGUOUS": 1, "MATCH": 2, "NOT_TESTABLE": 3}
+CHECK_ONLY = {8, 9}  # weaker evidence (expression duplicate, protein sex): a check, never a failure
 
 
 def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestry: pd.DataFrame | None,
@@ -14,20 +15,31 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
     of every modality of the individual (concordance), contamination estimates (DNA: somalier CHARR, and VerifyBamID2 FREEMIX when run), conflict list. Status: fail on a MISMATCH or a conflict, check on AMBIGUOUS or contamination."""
     pairs = pairs.assign(conflict=pairs.get("conflict"))  # expression checks have calls, no DNA conflict class
     long = pd.concat([pairs.rename(columns={"sample_a": "sample"}), pairs.rename(columns={"sample_b": "sample"})])
-    conf = [long[["sample", "conflict"]], sex[["sample", "conflict"]]]
+    low = sex.get("reliability", pd.Series("high", index=sex.index)).eq("low")
+    # a low-reliability sex call (protein) never makes a hard conflict: its discrepancies become class 9 (check)
+    conf = [long[["sample", "conflict"]], sex.loc[~low, ["sample", "conflict"]],
+            sex.loc[low & sex.conflict.notna(), ["sample"]].assign(conflict=9)]
     if ancestry is not None:
         conf.append(ancestry[["sample", "conflict"]])
     # cross-modality sex concordance: every file's predicted sex, gathered per individual
-    known = sex[sex.sex_predicted.isin(["male", "female"])].merge(sheet[["sample", "individual", "modality"]], on="sample")
-    by_ind = known.groupby("individual").apply(
+    allk = sex.assign(low=low)[sex.sex_predicted.isin(["male", "female"])].merge(
+        sheet[["sample", "individual", "modality"]], on="sample")
+    by_ind = allk.groupby("individual").apply(
         lambda g: "; ".join(f"{m}={s}" for m, s in sorted(set(zip(g.modality, g.sex_predicted)))), include_groups=False)
+    known = allk[~allk.low]  # concordance between reliable modalities (DNA, RNA): a hard conflict
     discordant = known.groupby("individual").sex_predicted.nunique().gt(1)
-    conf.append(known.loc[known.individual.map(discordant), ["sample"]].assign(conflict=7))
+    conf.append(known.loc[known.individual.map(discordant).fillna(False), ["sample"]].assign(conflict=7))
+    consensus = known.groupby("individual").sex_predicted.agg(lambda s: s.iloc[0] if s.nunique() == 1 else "")
+    lk = allk[allk.low]
+    off = lk.individual.map(consensus).fillna("").ne("") & lk.individual.map(consensus).ne(lk.sex_predicted)
+    conf.append(lk.loc[off, ["sample"]].assign(conflict=9))
     conf = pd.concat(conf).dropna()
     rows = []
     for r in sheet.itertuples():
         mine = long[long["sample"] == r.sample]
         calls = sorted(mine.call, key=ORDER.get)
+        # MISMATCH rows of a duplicate pair (class 8) are checks; recorded-pair MISMATCHes fail
+        own_calls = set(mine.loc[mine.conflict.ne(8) | mine.conflict.isna(), "call"])
         cs = sorted({int(c) for c in conf.loc[conf["sample"] == r.sample, "conflict"]})
         sx = sex.loc[sex["sample"] == r.sample, "sex_predicted"]
         cont = sex.loc[sex["sample"] == r.sample].get("contamination", pd.Series(dtype=float)).dropna()
@@ -42,8 +54,9 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
                      "contamination": cont.iloc[0] if len(cont) else None,
                      "freemix": fm,
                      "excess_heterozygosity": mixed,
-                     "conflicts": "; ".join(CONFLICTS[c] for c in cs), "status": "fail" if cs or "MISMATCH" in calls
-                     else "check" if "AMBIGUOUS" in calls or contaminated or mixed else "pass"})
+                     "conflicts": "; ".join(CONFLICTS[c] for c in cs),
+                     "status": "fail" if set(cs) - CHECK_ONLY or "MISMATCH" in own_calls
+                     else "check" if set(cs) & CHECK_ONLY or "AMBIGUOUS" in calls or contaminated or mixed else "pass"})
     return pd.DataFrame(rows)
 
 

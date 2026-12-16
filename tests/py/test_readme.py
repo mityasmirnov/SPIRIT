@@ -14,4 +14,4 @@ def test_readme_python_example(capsys):
 
 def test_readme_quick_start_counts():
     # the numbers the README states for the test profile; tests/default.nf.test checks them on a pipeline run
-    assert "76 files; 65 pass and 11 fail" in README
+    assert "76 files; 63 pass, 3 check and 10 fail" in README

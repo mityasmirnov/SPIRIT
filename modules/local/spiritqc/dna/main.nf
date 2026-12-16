@@ -3,8 +3,7 @@ process SPIRITQC_DNA {
     label 'process_single'
 
     conda "${moduleDir}/environment.yml"
-    // ponytail: image built locally from docker/Dockerfile until it is published to a registry
-    container "ghcr.io/mityasmirnov/spiritqc:0.1.0dev"
+    container "ghcr.io/mityasmirnov/spiritqc:0.1.0"
 
     input:
     tuple val(meta), path(pairs), path(samples), path(ancestry)

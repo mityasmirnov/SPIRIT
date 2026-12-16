@@ -55,29 +55,24 @@ Conflicts are reported in seven classes:
 
 - Test profile on synthetic and public data only (simulated swaps, sex flips and mixtures are found; no false calls on
   clean samples).
-- Before the first release: parity with the existing private identity checks of the authors' cohort (run privately; only
-  aggregate agreement numbers are published).
 
 ## Phase 2
 
 DNA–protein cis-effect model; RNA genotype concordance at DNA-called sites; NGSCheckMate / Picard fingerprints as
 alternatives; public proteomics cohorts as an external matching test.
 
-## Lessons from the first parity run on a real cohort (2026-12-16)
+## Design notes
 
-Aggregate findings that changed the defaults:
-
-- **Expression matching needs hidden-factor removal in real cohorts.** With batch centring only, few RNA–protein pairs
-  stood out; removing 20 principal components brought agreement with the established check to 520 of 550 pairs. The
-  default is now min(20, samples / 40): none in small studies, where a component can be the replicates themselves.
-- **Compare expression only within one condition.** A third of "replicate" proteomes were the same person in another
-  treatment or tissue; the optional `condition` column restricts pairs.
-- **Relatedness alone over-calls relatives** in a structured, partly consanguineous cohort, and genotype matrices that
-  mix read-based calls with VCF-only calls (missing = reference) are not usable for kinship. First-degree pairs are now
-  split by IBS0 relative to the cohort's unrelated pairs.
-- **One mixed DNA sample looks related to everyone.** Files with excess heterozygosity (robust z > 5) are flagged and
-  their pairs are not used as relationship evidence.
-- **Sex:** DNA (X heterozygosity) and RNA (XIST, chrY genes) agreed with the established calls wherever both called.
-  Protein sex from raw TMT intensities was not reliable (KDM5D, USP9Y and UTY protein groups carry X-paralogue
-  peptides; even with Y-specific markers a third of recorded males were called female), so it is opt-in.
+- **Expression matching removes hidden factors.** Cell state, culture and run hide the individual signal in larger
+  studies; up to 20 principal components are removed after batch centring (min(20, samples / 40); none in small
+  studies, where a component can be the replicates themselves).
+- **Expression is compared within one condition** (`condition` column): one person's expression differs legitimately
+  between treatments and tissues.
+- **Relatedness alone over-calls relatives** under population structure and consanguinity; first-degree pairs are split
+  by IBS0 relative to the unrelated pairs of the same run. Genotype matrices that fill missing calls with the reference
+  allele bias kinship and should not be used.
+- **A mixed DNA sample looks related to everyone.** Files with excess heterozygosity (robust z > 5) are flagged and their
+  pairs are not used as relationship evidence.
+- **Protein sex** uses proteins with Y-specific peptides (RPS4Y1, DDX3Y, EIF1AY); KDM5D, USP9Y and UTY protein groups
+  usually share peptides with their X paralogues. It is less reliable than DNA or RNA sex.
 - **somalier uses at most 65,535 sites**; a larger sites file is truncated in order, which can drop chrX entirely.

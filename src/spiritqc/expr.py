@@ -83,9 +83,8 @@ def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bo
     AMBIGUOUS otherwise; NOT_TESTABLE if fewer than min_features shared features.
 
     pcs: principal components removed after batch centring; None = auto, min(20, samples / 40) (none below 40 samples,
-    where a component can be the replicates themselves). Real cohorts carry
-    hidden structure (cell state, culture, run) that hides the individual signal (about 1,000 proteomes: 50 of 560
-    RNA-protein pairs confirmed with 0 PCs, 520 with 20); small studies have too few samples to estimate it.
+    where a component can be the replicates themselves). Larger studies carry hidden structure (cell state, culture,
+    run) that hides the individual signal; small studies have too few samples to estimate it.
     """
     if pcs is None:
         pcs = min(20, min(a.shape[1], b.shape[1]) // 40)

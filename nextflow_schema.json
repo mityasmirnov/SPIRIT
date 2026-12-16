@@ -222,7 +222,7 @@
             "properties": {
                 "expr_pcs": {
                     "type": "integer",
-                    "description": "Principal components removed after batch centring. Default: min(20, samples / 40); none below 40 samples, where a component can be the replicates themselves. On about 1,000 fibroblast proteomes, 20 components were needed to confirm RNA-protein pairs."
+                    "description": "Principal components removed after batch centring. Default: min(20, samples / 40); none below 40 samples, where a component can be the replicates themselves."
                 },
                 "expr_t_match": {
                     "type": "number",
@@ -237,7 +237,7 @@
                 "protein_sex": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Also predict sex from the protein matrix (proteins with Y-specific peptides: RPS4Y1, DDX3Y, EIF1AY). Off by default: on raw TMT intensities of about 1,000 fibroblast proteomes it called a third of recorded males female."
+                    "description": "Also predict sex from the protein matrix (proteins with Y-specific peptides: RPS4Y1, DDX3Y, EIF1AY). Less reliable than DNA or RNA sex."
                 }
             }
         }

@@ -1,8 +1,8 @@
 """Molecular sex from expression (RNA or protein).
 
 Score = mean standardised log level of chrY genes minus the standardised XIST level (XIST is absent from most proteomes;
-then the score is the chrY mean alone). The cohort is split in two groups by 1-D two-means; samples close to the
-boundary are called "unknown".
+then the score is the chrY mean alone). The scores are fitted with two Gaussian components (male = upper); a sample is
+called when its posterior is at least 0.9, otherwise "unknown"; if one component fits better, every sample is "unknown".
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import pandas as pd
 # Broadly expressed X-degenerate chrY genes (mostly detectable as proteins too) and XIST.
 CHRY = ["RPS4Y1", "DDX3Y", "EIF1AY", "KDM5D", "UTY", "USP9Y", "ZFY", "NLGN4Y", "TXLNGY", "PRKY"]
 # Proteins: only markers with Y-specific peptides; KDM5D, USP9Y and UTY protein groups share peptides with their X
-# paralogues (KDM5C, USP9X, UTX) and showed no sex difference in a TMT fibroblast cohort
+# paralogues (KDM5C, USP9X, UTX), so they do not separate the sexes
 CHRY_PROTEIN = ["RPS4Y1", "DDX3Y", "EIF1AY"]
 XIST = "XIST"
 

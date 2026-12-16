@@ -166,8 +166,7 @@ No patient or study data are part of this repository.
 
 - **Synthetic test study** (24 individuals, 76 files, 4 planted errors): every planted error is found and no clean file
   is flagged (`-profile test`, and `pytest`).
-- Parity with established identity checks on a real cohort and a matching test on public proteomics cohorts are in
-  progress; aggregate results will be added here.
+- Benchmarks on public data will be added here.
 
 ## Citation
 

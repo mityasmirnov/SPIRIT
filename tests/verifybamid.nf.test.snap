@@ -3,17 +3,17 @@
         "content": [
             {
                 "SPIRITQC_VERDICT": {
-                    "spiritqc": "0.1.0"
+                    "spiritqc": "0.2.0.dev0"
                 },
                 "VERIFYBAMID_VERIFYBAMID2": {
                     "verifybamid2": "2.0.1"
                 },
                 "Workflow": {
-                    "mityasmirnov/spirit": "v0.1.0"
+                    "mityasmirnov/spirit": "v0.2.0dev"
                 }
             }
         ],
-        "timestamp": "2026-12-16T17:32:06.989242584",
+        "timestamp": "2026-12-16T18:18:09.186151134",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

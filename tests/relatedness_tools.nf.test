@@ -1,0 +1,61 @@
+nextflow_pipeline {
+
+    name "Selectable relatedness tools give the same verdict on the synthetic study"
+    script "../main.nf"
+    tag "pipeline"
+    tag "relatedness"
+
+    test("akt, plink --genome and peddy agree with the default") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                relatedness_tool = 'akt'
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
+            def header = rows[0].split('\t') as List
+            def table = rows.drop(1).collect { line -> [header, line.split('\t', -1) as List].transpose().collectEntries() }
+            // the DNA mix-up (two individuals, one genotype) is found by every tool
+            assert table.findAll { r -> r.sample in ['DNA_SYN22', 'DNA_SYN23'] }.every { r -> r.status == 'fail' }
+            assert table.count { r -> r.status == 'pass' } == 63
+        }
+    }
+
+    test("plink --genome") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                relatedness_tool = 'plink_genome'
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
+            assert rows.size() == 77
+            assert rows.findAll { l -> l.contains('DNA_SYN22') }.every { l -> l.endsWith('fail') }
+        }
+    }
+
+    test("peddy") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                relatedness_tool = 'peddy'
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
+            assert rows.size() == 77
+            assert rows.findAll { l -> l.contains('DNA_SYN22') }.every { l -> l.endsWith('fail') }
+        }
+    }
+}

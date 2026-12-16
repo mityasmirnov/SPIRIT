@@ -34,3 +34,13 @@ def test_all_tools_give_the_same_relationships(tmp_path):
         obs = {(a, b): dna.observed(r, i / n, base) for a, b, r, i, n in t.itertuples(index=False)}
         assert obs[("P", "C")] == "parent-child", tool
         assert obs[("C", "S")] == "full-sibling", tool
+
+
+def test_combine_keeps_somalier_pairs_with_rna():
+    sheet = pd.DataFrame({"sample": ["D1", "D2", "R1"], "modality": ["dna", "dna", "rna"]})
+    tool = pd.DataFrame({"sample_a": ["D1"], "sample_b": ["D2"], "relatedness": [0.5], "ibs0": [0], "n": [1000]})
+    som = pd.DataFrame({"sample_a": ["D1", "D1"], "sample_b": ["D2", "R1"], "relatedness": [0.9, 1.0],
+                        "ibs0": [0, 0], "n": [800, 300]})
+    out = relate.combine(tool, som, sheet)
+    assert set(zip(out.sample_a, out.sample_b)) == {("D1", "D2"), ("D1", "R1")}
+    assert out.loc[out.sample_b == "D2", "relatedness"].item() == 0.5  # the tool decides DNA-DNA

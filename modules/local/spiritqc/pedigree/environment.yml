@@ -8,6 +8,7 @@ dependencies:
   - numpy
   - pandas>=2
   - pyarrow
+  - zstandard
   - pip
   - pip:
       - "spiritqc @ git+https://github.com/mityasmirnov/SPIRIT@v0.1.0"

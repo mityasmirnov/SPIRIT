@@ -64,7 +64,10 @@ def cmd_dna(a):
 
 
 def cmd_relate(a):
-    relate.read(a.tool, a.input).to_csv(a.out, sep="\t", index=False)
+    out = relate.read(a.tool, a.input)
+    if a.somalier and a.tool != "somalier":
+        out = relate.combine(out, relate.read("somalier", a.somalier), read_sheet(a.samplesheet))
+    out.to_csv(a.out, sep="\t", index=False)
 
 
 def cmd_pedigree(a):
@@ -155,6 +158,8 @@ def main(argv=None):
     r = sub.add_parser("relate", help="one pair table (somalier-like columns) from any relatedness tool's output")
     r.add_argument("--tool", required=True, choices=relate.TOOLS)
     r.add_argument("--input", required=True)
+    r.add_argument("--somalier", help="somalier pairs.tsv: its pairs that involve a non-DNA file (DNA-RNA, RNA-RNA) are kept")
+    r.add_argument("--samplesheet", help="needed with --somalier (modality per sample)")
     r.add_argument("--out", required=True)
     r.set_defaults(fn=cmd_relate)
 

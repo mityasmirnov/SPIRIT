@@ -33,7 +33,7 @@ Each check names its modality, its tool and whether it runs now (**yes**) or is 
 | | DNA | PCA projection onto 1000 Genomes / HGDP (plink2) | planned |
 | | DNA | gnomAD ancestry classifier, run as published | planned |
 | | protein | ancestry from protein levels (cis effects) | planned |
-| **Relatedness and pedigree** | DNA, array | relationships from relatedness + IBS0, against the recorded parents and families | yes |
+| **Relatedness and pedigree** | DNA, array | relationships from relatedness + IBS0, against the recorded parents and families; tool selectable with `--relatedness_tool`: KING-robust in plink2 (default), akt kin, plink 1.9 `--genome`, peddy, somalier | yes |
 | **Pedigree curation** | DNA, array, sex calls | curated PED file for drawing tools, and a review table of suggested corrections | yes |
 | **Contamination** | DNA | excess heterozygosity (possible mixture); somalier CHARR | yes |
 | | DNA | VerifyBamID2 FREEMIX (`--verifybamid_svd_prefix`) | yes (optional) |
@@ -57,6 +57,12 @@ Each data file then gets a status: **fail** (a MISMATCH or a conflict of classes
 a possible mixture, or contamination above the threshold) or **pass**. Details: [docs/DESIGN.md](docs/DESIGN.md) and [docs/output.md](docs/output.md).
 
 ### How the genotype checks work
+
+Relationships between DNA and array files come from the selected tool (`--relatedness_tool`, default `plink2_king`, the
+KING-robust estimator, which is fast and robust to population structure; `akt`, `plink_genome`, `peddy` and `somalier`
+are also available). Each tool's output is read into one pair table, so the same rules type the relationships whichever
+tool ran. somalier always runs for sex, ancestry and the pairs that involve RNA. Alignments are genotyped at the common
+sites (bcftools), VCFs are restricted to them, and the relatedness tools read the merged autosomal matrix.
 
 somalier extracts genotypes at a fixed set of common, well-behaved SNPs from every alignment or VCF and compares all
 pairs. Relatedness is about 1 for two files of one individual, about 0.5 for parent and child or full siblings, about 0.25

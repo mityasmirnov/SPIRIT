@@ -53,6 +53,13 @@ found.
 build (somalier publishes sites for GRCh37 and GRCh38). For ancestry, give the labels and the reference panel's
 `.somalier` files (`--somalier_ancestry_labels`, `--somalier_ancestry_dir`), as distributed with somalier.
 
+## Relatedness tool
+
+`--relatedness_tool` selects the tool for relationships between DNA and array files: `plink2_king` (default; KING-robust,
+fast, robust to population structure), `akt` (KING-robust), `plink_genome` (plink 1.9 `--genome`), `peddy` or `somalier`.
+It needs `--somalier_sites` (the common SNPs, used for every tool). Alignments are genotyped at these sites and merged
+with the VCFs into one matrix. A very small site set can make peddy's own checks fail; use the others for tiny inputs.
+
 ## Contamination
 
 somalier always reports a contamination estimate (CHARR) for DNA files. For VerifyBamID2 as well, give

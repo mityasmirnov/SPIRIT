@@ -43,3 +43,11 @@ def read(tool: str, path: str) -> pd.DataFrame:
 def _out(a, b, rel, ibs0, n) -> pd.DataFrame:
     return pd.DataFrame({"sample_a": a.values, "sample_b": b.values, "relatedness": rel.values,
                          "ibs0": ibs0.round().astype(int).values, "n": n.astype(int).values})
+
+
+def combine(tool_pairs: pd.DataFrame, somalier_pairs: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
+    """The relatedness tool decides pairs between DNA / array files; somalier keeps every pair that involves another
+    file (DNA-RNA, RNA-RNA), which the tool does not see."""
+    dna = set(sheet.loc[sheet.modality.isin(["dna", "array"]), "sample"])
+    keep = ~(somalier_pairs.sample_a.isin(dna) & somalier_pairs.sample_b.isin(dna))
+    return pd.concat([tool_pairs, somalier_pairs.loc[keep, tool_pairs.columns]], ignore_index=True)

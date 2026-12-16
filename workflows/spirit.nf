@@ -7,6 +7,7 @@ include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { SOMALIER_EXTRACT       } from '../modules/nf-core/somalier/extract/main'
 include { SOMALIER_RELATE        } from '../modules/nf-core/somalier/relate/main'
 include { SOMALIER_ANCESTRY      } from '../modules/nf-core/somalier/ancestry/main'
+include { VERIFYBAMID_VERIFYBAMID2 } from '../modules/nf-core/verifybamid/verifybamid2/main'
 include { SPIRITQC_EXPR_MATCH    } from '../modules/local/spiritqc/expr_match/main'
 include { SPIRITQC_EXPR_SEX      } from '../modules/local/spiritqc/expr_sex/main'
 include { SPIRITQC_DNA           } from '../modules/local/spiritqc/dna/main'
@@ -74,6 +75,18 @@ workflow SPIRIT {
     }
 
     //
+    // Contamination with VerifyBamID2 (optional): DNA alignments only, against a population SVD reference
+    //
+    def ch_freemix = channel.value([])
+    if (params.verifybamid_svd_prefix) {
+        def p = params.verifybamid_svd_prefix
+        def svd = channel.value([ file("${p}.UD", checkIfExists: true), file("${p}.mu", checkIfExists: true), file("${p}.bed", checkIfExists: true) ])
+        def ch_dna_aln = ch_samplesheet.filter { meta, gfile, _index -> meta.modality == 'dna' && gfile && gfile.name ==~ /.*\.(bam|cram)$/ }
+        VERIFYBAMID_VERIFYBAMID2(ch_dna_aln, svd, [], params.fasta ? file(params.fasta, checkIfExists: true) : [])
+        ch_freemix = VERIFYBAMID_VERIFYBAMID2.out.self_sm.map { _meta, f -> f }.collect().ifEmpty([])
+    }
+
+    //
     // Expression checks (RNA-protein, protein-protein, RNA-RNA) and expression sex.
     //
     def matrices = [:]
@@ -87,7 +100,9 @@ workflow SPIRIT {
           matrices[a][0], matrices[b][0] ]
     })
     SPIRITQC_EXPR_MATCH(ch_match_in, ch_sheet)
-    def ch_sex_in = channel.fromList(matrices.collect { m, v -> [ [ id: "${m}_sex", modality: m, log: v[1] ], v[0] ] })
+    // protein sex is opt-in: on raw TMT intensities it was not reliable (see docs/DESIGN.md)
+    def ch_sex_in = channel.fromList(matrices.findAll { m, v -> m != 'protein' || params.protein_sex }
+        .collect { m, v -> [ [ id: "${m}_sex", modality: m, log: v[1] ], v[0] ] })
     SPIRITQC_EXPR_SEX(ch_sex_in, ch_sheet)
     ch_pairs = ch_pairs.mix(SPIRITQC_EXPR_MATCH.out.pairs.map { _meta, f -> f })
     ch_sex = ch_sex.mix(SPIRITQC_EXPR_SEX.out.sex.map { _meta, f -> f })
@@ -98,7 +113,8 @@ workflow SPIRIT {
     SPIRITQC_VERDICT(
         ch_pairs.collect().ifEmpty([]).map { p -> [ [ id: 'spirit' ], p ] }
             .combine(ch_sex.collect().ifEmpty([]).map { s -> [ s ] })
-            .combine(ch_ancestry.ifEmpty([]).map { a -> [ a ] }),
+            .combine(ch_ancestry.ifEmpty([]).map { a -> [ a ] })
+            .combine(ch_freemix.map { f -> [ f ] }),
         ch_sheet
     )
     ch_multiqc_files = ch_multiqc_files.mix(SPIRITQC_VERDICT.out.mqc.map { _meta, f -> f })

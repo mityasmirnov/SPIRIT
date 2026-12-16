@@ -26,15 +26,46 @@ def _read(path: str) -> pd.DataFrame:
     return df
 
 
-def observed(rel: float) -> str:
-    return "same" if rel >= SAME else "first-degree" if rel >= FIRST else "second-degree" if rel >= 0.17 else "unrelated"
+def ibs0_baseline(pairs: pd.DataFrame) -> float | None:
+    """Median IBS0 per informative site among clearly unrelated pairs of this cohort (None if too few)."""
+    u = pairs[pairs.relatedness < 0.1]
+    return float((u.ibs0 / u.n).median()) if len(u) >= 50 else None
 
 
-def pair_calls(pairs: pd.DataFrame, sheet: pd.DataFrame, min_sites: int = 300, mismatch_below: float = 0.5) -> pd.DataFrame:
-    """One row per expected same-individual pair, per recorded parent-child pair, and per unexpected close pair."""
+def observed(rel: float, ibs0_frac: float, base: float | None) -> str:
+    """Relationship from relatedness and IBS0 (sites where the two are opposite homozygotes).
+
+    Relatedness alone is inflated by population structure and consanguinity. IBS0 separates the degrees: relative to
+    unrelated pairs of the same cohort it is about 0 for parent and child, about 1/4 for full siblings and about 1/2
+    for second-degree relatives. Without a baseline (small cohorts) relatedness alone is used."""
+    if rel >= SAME:
+        return "same"
+    if rel >= FIRST:
+        if base is None:
+            return "first-degree"
+        if ibs0_frac <= 0.1 * base:
+            return "parent-child"
+        if ibs0_frac <= 0.375 * base:
+            return "full-sibling"
+        return "second-degree"
+    return "second-degree" if rel >= 0.17 else "unrelated"
+
+
+FIRST_DEGREE = {"first-degree", "parent-child", "full-sibling"}
+EXCESS_HET_Z = 5.0  # robust z of the autosomal heterozygosity rate above which a DNA file is treated as a possible mixture
+
+
+def pair_calls(pairs: pd.DataFrame, sheet: pd.DataFrame, min_sites: int = 300, mismatch_below: float = 0.5,
+               mixed: set | None = None) -> pd.DataFrame:
+    """One row per expected same-individual pair, per recorded parent-child pair, and per unexpected close pair.
+
+    A file in `mixed` (excess heterozygosity, a possible mixture) looks related to many people; its pairs give no
+    relationship evidence: recorded relatives become NOT_TESTABLE and no unexpected-relative conflict is raised."""
+    mixed = mixed or set()
     s = sheet.set_index("sample")
     for c in ("relatedness", "ibs0", "n"):
         pairs[c] = pd.to_numeric(pairs[c])
+    bl = ibs0_baseline(pairs)
     parents = {(r.father, r.individual) for r in sheet.itertuples() if r.father} | \
               {(r.mother, r.individual) for r in sheet.itertuples() if r.mother}
     rows = []
@@ -45,11 +76,15 @@ def pair_calls(pairs: pd.DataFrame, sheet: pd.DataFrame, min_sites: int = 300, m
         ia, ib = s.at[a, "individual"], s.at[b, "individual"]
         pair_type = "-".join(sorted([s.at[a, "modality"].upper(), s.at[b, "modality"].upper()]))
         base = {"sample_a": a, "sample_b": b, "pair_type": pair_type, "relatedness": p.relatedness, "ibs0": p.ibs0,
-                "n_sites": p.n, "observed": observed(p.relatedness)}
+                "n_sites": p.n, "observed": observed(p.relatedness, p.ibs0 / max(p.n, 1), bl)}
         if p.n < min_sites:
             expected = "same" if ia == ib else None
             if expected:
                 rows.append({**base, "expected": expected, "call": "NOT_TESTABLE", "conflict": None})
+            continue
+        if (a in mixed or b in mixed) and ia != ib:
+            if (ia, ib) in parents or (ib, ia) in parents:
+                rows.append({**base, "expected": "parent-child", "call": "NOT_TESTABLE", "conflict": None})
             continue
         if ia == ib:
             call = "MATCH" if p.relatedness >= SAME else "MISMATCH" if p.relatedness < mismatch_below else "AMBIGUOUS"
@@ -57,10 +92,12 @@ def pair_calls(pairs: pd.DataFrame, sheet: pd.DataFrame, min_sites: int = 300, m
         elif p.relatedness >= SAME:
             rows.append({**base, "expected": "different", "call": "MISMATCH", "conflict": 2})
         elif (ia, ib) in parents or (ib, ia) in parents:
-            ok = FIRST <= p.relatedness < SAME
+            ok = base["observed"] in ("parent-child", "first-degree")
             rows.append({**base, "expected": "parent-child", "call": "MATCH" if ok else "MISMATCH",
                          "conflict": None if ok else 3})
-        elif p.relatedness >= FIRST and s.at[a, "family"] != s.at[b, "family"]:
+        elif base["observed"] in FIRST_DEGREE and s.at[a, "family"] and s.at[b, "family"] \
+                and not set(s.at[a, "family"].split("|")) & set(s.at[b, "family"].split("|")):
+            # both families recorded and different; an unrecorded family is no evidence of a conflict
             rows.append({**base, "expected": "unrelated", "call": "MISMATCH", "conflict": 4})
     cols = ["sample_a", "sample_b", "pair_type", "expected", "observed", "relatedness", "ibs0", "n_sites", "call", "conflict"]
     return pd.DataFrame(rows, columns=cols)
@@ -69,18 +106,26 @@ def pair_calls(pairs: pd.DataFrame, sheet: pd.DataFrame, min_sites: int = 300, m
 def dna_sex(samples: pd.DataFrame) -> pd.DataFrame:
     """Sex from X heterozygosity relative to the autosomes and, where depth exists, Y depth relative to autosomes."""
     d = samples.copy()
-    num = ["n_het", "n_hom_ref", "n_hom_alt", "X_het", "X_n", "Y_depth_mean", "depth_mean"]
+    num = ["n_het", "n_hom_ref", "n_hom_alt", "X_het", "X_n", "Y_depth_mean", "Y_n", "depth_mean"]
     d[num] = d[num].apply(pd.to_numeric, errors="coerce")
     auto_het = d.n_het / (d.n_het + d.n_hom_ref + d.n_hom_alt)
     x_het = (d.X_het / d.X_n) / auto_het
     y = d.Y_depth_mean / d.depth_mean
-    has_y = (d.depth_mean > 0) & y.notna()
-    male = (x_het < 0.2) & (~has_y | (y > 0.2))
-    female = (x_het > 0.5) & (~has_y | (y < 0.1))
+    # Y depth only counts where Y sites were measured with depth (a genotype-only VCF or a sites file without Y has
+    # Y depth 0, which is not evidence of a female)
+    has_y = (d.depth_mean > 0) & (d.Y_n > 0) & y.notna()
+    # X heterozygosity relative to the autosomes: about 0 in males (hemizygous X), about 0.5-1 in females
+    male = (x_het < 0.25) & (~has_y | (y > 0.2))
+    female = (x_het > 0.35) & (~has_y | (y < 0.1))
     sex = pd.Series("unknown", index=d.index).mask(male, "male").mask(female, "female")
     contamination = pd.to_numeric(d.get("contamination_charr"), errors="coerce")  # somalier >= 0.3.7 (CHARR)
+    # excess heterozygosity: a mixture of two individuals is heterozygous at far more sites than anyone else
+    med = auto_het.median()
+    mad = 1.4826 * (auto_het - med).abs().median()
+    het_z = (auto_het - med) / mad if mad > 0 else auto_het * 0
     return pd.DataFrame({"sample": d.sample_id, "x_het_ratio": x_het, "y_depth_ratio": y.where(has_y),
-                         "sex_predicted": sex, "contamination": contamination})
+                         "sex_predicted": sex, "contamination": contamination, "het_rate": auto_het,
+                         "het_rate_z": het_z, "excess_heterozygosity": het_z > EXCESS_HET_Z})
 
 
 def sex_conflicts(pred: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
@@ -104,9 +149,14 @@ def ancestry_conflicts(anc: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
 
 def run(pairs_tsv: str, samples_tsv: str, sheet: pd.DataFrame, ancestry_tsv: str | None = None,
         min_sites: int = 300) -> dict[str, pd.DataFrame]:
-    out = {"pairs": pair_calls(_read(pairs_tsv), sheet, min_sites),
-           # X heterozygosity is a DNA signal; RNA shows skewed X inactivation, so RNA sex comes from expression
-           "sex": sex_conflicts(dna_sex(_read(samples_tsv)), sheet[sheet.modality.isin(["dna", "array"])])}
+    dna_rows = sheet[sheet.modality.isin(["dna", "array"])]
+    samples = _read(samples_tsv)
+    # X and autosomal heterozygosity are DNA signals (RNA shows skewed X inactivation and allelic imbalance), so the
+    # per-file DNA QC is computed on DNA and array files only
+    qc = dna_sex(samples[samples.sample_id.isin(dna_rows["sample"])])
+    mixed = set(qc.loc[qc.excess_heterozygosity, "sample"])
+    out = {"pairs": pair_calls(_read(pairs_tsv), sheet, min_sites, mixed=mixed),
+           "sex": sex_conflicts(qc, dna_rows)}
     if ancestry_tsv:
         out["ancestry"] = ancestry_conflicts(_read(ancestry_tsv), sheet)
     return out

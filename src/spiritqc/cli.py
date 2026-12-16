@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import argparse
 import itertools
+from pathlib import Path
 
 import pandas as pd
 
 from . import __version__, dna, expr, sex, simulate, verdict
 
-SHEET_COLS = ["sample", "individual", "family", "father", "mother", "sex", "modality"]  # optional: batch, ancestry
+SHEET_COLS = ["sample", "individual", "family", "father", "mother", "sex", "modality"]  # optional: batch, condition, ancestry
 
 
 def read_sheet(path: str) -> pd.DataFrame:
@@ -21,9 +22,12 @@ def read_sheet(path: str) -> pd.DataFrame:
 
 
 def expected_pairs(sheet: pd.DataFrame, mod_a: str, mod_b: str) -> pd.DataFrame:
-    """All pairs of files of the same individual between two modalities (within one modality: unordered pairs)."""
+    """All pairs of files of the same individual between two modalities (within one modality: unordered pairs).
+    With a `condition` column (tissue, treatment), only files of the same condition are compared: expression of one
+    person differs legitimately between conditions."""
     rows = []
-    for _, g in sheet.groupby("individual"):
+    keys = ["individual", "condition"] if "condition" in sheet else ["individual"]
+    for _, g in sheet.groupby(keys):
         a, b = g[g.modality == mod_a]["sample"], g[g.modality == mod_b]["sample"]
         it = itertools.combinations(a, 2) if mod_a == mod_b else itertools.product(a, b)
         rows += list(it)
@@ -43,7 +47,8 @@ def cmd_expr_match(a):
 
 def cmd_expr_sex(a):
     sheet = read_sheet(a.samplesheet)
-    res = sex.call(sex.score(expr.read_matrix(a.matrix), a.log))
+    markers = sex.CHRY_PROTEIN if a.modality == "protein" else sex.CHRY
+    res = sex.call(sex.score(expr.read_matrix(a.matrix), a.log, markers))
     dna.sex_conflicts(res, sheet).assign(source=a.modality).to_csv(a.out, sep="\t", index=False)
 
 
@@ -55,12 +60,22 @@ def cmd_dna(a):
         out["ancestry"].to_csv(f"{a.prefix}.ancestry.tsv", sep="\t", index=False)
 
 
+def read_freemix(paths: list[str]) -> dict:
+    """VerifyBamID2 <sample>.selfSM files -> {sample: FREEMIX}. The sample is taken from the file name (the tool
+    writes a default SEQ_ID)."""
+    out = {}
+    for p in paths:
+        d = pd.read_csv(p, sep="\t")
+        out[Path(p).name.removesuffix(".selfSM")] = float(d["FREEMIX"].iloc[0])
+    return out
+
+
 def cmd_verdict(a):
     sheet = read_sheet(a.samplesheet)
-    pairs = pd.concat([pd.read_csv(p, sep="\t") for p in a.pairs] or [pd.DataFrame(columns=["sample_a", "sample_b", "call", "conflict"])])
+    pairs = pd.concat([pd.read_csv(p, sep="\t") for p in a.pairs] or [pd.DataFrame(columns=["sample_a", "sample_b", "pair_type", "call", "conflict"])])
     sx = pd.concat([pd.read_csv(p, sep="\t") for p in a.sex] or [pd.DataFrame(columns=["sample", "sex_predicted", "conflict"])])
     anc = pd.read_csv(a.ancestry, sep="\t") if a.ancestry else None
-    per = verdict.samples(sheet, pairs, sx, anc, a.max_contamination)
+    per = verdict.samples(sheet, pairs, sx, anc, a.max_contamination, read_freemix(a.freemix))
     pairs = pairs.sort_values(["pair_type", "sample_a", "sample_b"], kind="stable")  # input order varies between runs
     pairs.to_csv(f"{a.prefix}.pairs.tsv", sep="\t", index=False)
     per.to_csv(f"{a.prefix}.samples.tsv", sep="\t", index=False)
@@ -83,7 +98,7 @@ def main(argv=None):
     e.add_argument("--modality-b", required=True)
     e.add_argument("--log-a", action="store_true", help="log2(x+1) matrix A first (raw counts)")
     e.add_argument("--log-b", action="store_true")
-    e.add_argument("--pcs", type=int, default=0, help="principal components to remove (default 0; batches from the sheet are centred)")
+    e.add_argument("--pcs", type=int, default=None, help="principal components to remove after batch centring (default: min(20, samples / 40))")
     e.add_argument("--min-features", type=int, default=200)
     e.add_argument("--t-match", type=float, default=4.0)
     e.add_argument("--t-mismatch", type=float, default=2.0)
@@ -112,6 +127,7 @@ def main(argv=None):
     v.add_argument("--pairs", nargs="*", default=[])
     v.add_argument("--sex", nargs="*", default=[])
     v.add_argument("--ancestry")
+    v.add_argument("--freemix", nargs="*", default=[], help="VerifyBamID2 <sample>.selfSM files")
     v.add_argument("--max-contamination", type=float, default=0.03, help="DNA contamination estimate above this: check")
     v.add_argument("--prefix", required=True)
     v.set_defaults(fn=cmd_verdict)

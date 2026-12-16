@@ -15,6 +15,12 @@ Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co
 - Expression checks: RNA–protein, protein–protein and RNA–RNA matching by batch-centred correlation with a robust
   z-score; sex from RNA (chrY genes, XIST) and protein (chrY proteins).
 - Verdict per data file and per pair; MultiQC tables.
+- Optional VerifyBamID2 contamination estimate (FREEMIX) beside somalier's CHARR; test on public nf-core data.
+- Method changes: expression matching removes min(20, samples / 40) principal
+  components and each sample's median; optional `condition` column; first-degree pairs split by IBS0; excess
+  heterozygosity flag (possible mixture) whose pairs give no relationship evidence; DNA sex thresholds and Y-depth rule
+  fixed; sex calls by a two-component mixture with a one-sex guard; protein sex opt-in (`--protein_sex`) with
+  Y-specific markers; several families per person (`|`); numeric ids accepted in the sample sheet.
 - Python package `spiritqc` with its container and conda environment; synthetic test study (`-profile test`).
 
 ### `Fixed`
@@ -22,6 +28,6 @@ Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co
 ### `Dependencies`
 
 - somalier 0.3.6 (nf-core modules), MultiQC, Python ≥ 3.10 with numpy, pandas, pyarrow.
-- Image `ghcr.io/mityasmirnov/spiritqc:0.1.0dev`, digest `sha256:3c819484d9db482be8fb344299ca5c5fbedffecd3d157395ac9b56766c2009ab` (pushed 2026-12-14).
+- Image `ghcr.io/mityasmirnov/spiritqc:0.1.0dev`, digest `sha256:c63977b9e5409be4146b5591ca51ec44eb313daaa0493a2f48786c40e035c37b` (pushed 2026-12-16).
 
 ### `Deprecated`

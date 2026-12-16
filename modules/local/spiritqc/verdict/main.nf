@@ -7,7 +7,7 @@ process SPIRITQC_VERDICT {
     container "ghcr.io/mityasmirnov/spiritqc:0.1.0dev"
 
     input:
-    tuple val(meta), path(pairs, stageAs: 'pairs/*'), path(sex, stageAs: 'sex/*'), path(ancestry)
+    tuple val(meta), path(pairs, stageAs: 'pairs/*'), path(sex, stageAs: 'sex/*'), path(ancestry), path(freemix, stageAs: 'freemix/*')
     path samplesheet
 
     output:
@@ -25,6 +25,7 @@ process SPIRITQC_VERDICT {
         --pairs ${pairs} \\
         --sex ${sex} \\
         ${ancestry ? "--ancestry ${ancestry}" : ""} \\
+        ${freemix ? "--freemix ${freemix}" : ""} \\
         --prefix ${prefix} \\
         ${args}
     """

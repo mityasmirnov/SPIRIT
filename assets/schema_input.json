@@ -8,34 +8,114 @@
         "type": "object",
         "properties": {
             "sample": {
-                "type": "string",
+                "type": [
+                    "string",
+                    "integer"
+                ],
                 "pattern": "^\\S+$",
                 "errorMessage": "sample: a unique id without spaces; it must equal the sample name inside the alignment (read-group SM) or VCF, and the column name in the expression matrices",
-                "meta": ["id"]
+                "meta": [
+                    "id"
+                ]
             },
             "individual": {
-                "type": "string",
+                "type": [
+                    "string",
+                    "integer"
+                ],
                 "pattern": "^\\S+$",
                 "errorMessage": "individual: the person the file is recorded for, without spaces",
-                "meta": ["individual"]
+                "meta": [
+                    "individual"
+                ]
             },
-            "family": { "type": "string", "pattern": "^\\S*$", "meta": ["family"] },
-            "father": { "type": "string", "pattern": "^\\S*$", "meta": ["father"] },
-            "mother": { "type": "string", "pattern": "^\\S*$", "meta": ["mother"] },
+            "family": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "pattern": "^\\S*$",
+                "meta": [
+                    "family"
+                ]
+            },
+            "father": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "pattern": "^\\S*$",
+                "meta": [
+                    "father"
+                ]
+            },
+            "mother": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "pattern": "^\\S*$",
+                "meta": [
+                    "mother"
+                ]
+            },
             "sex": {
                 "type": "string",
-                "enum": ["male", "female", "unknown", ""],
+                "enum": [
+                    "male",
+                    "female",
+                    "unknown",
+                    ""
+                ],
                 "errorMessage": "sex: male, female, unknown or empty",
-                "meta": ["sex"]
+                "meta": [
+                    "sex"
+                ]
             },
             "modality": {
                 "type": "string",
-                "enum": ["dna", "rna", "protein", "array"],
+                "enum": [
+                    "dna",
+                    "rna",
+                    "protein",
+                    "array"
+                ],
                 "errorMessage": "modality: dna, rna, protein or array",
-                "meta": ["modality"]
+                "meta": [
+                    "modality"
+                ]
             },
-            "batch": { "type": "string", "pattern": "^\\S*$", "meta": ["batch"] },
-            "ancestry": { "type": "string", "pattern": "^\\S*$", "meta": ["ancestry"] },
+            "batch": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "pattern": "^\\S*$",
+                "meta": [
+                    "batch"
+                ]
+            },
+            "condition": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "pattern": "^\\S*$",
+                "meta": [
+                    "condition"
+                ],
+                "errorMessage": "condition: tissue / treatment without spaces; expression is compared only within one condition"
+            },
+            "ancestry": {
+                "type": [
+                    "string",
+                    "integer"
+                ],
+                "pattern": "^\\S*$",
+                "meta": [
+                    "ancestry"
+                ]
+            },
             "file": {
                 "type": "string",
                 "format": "file-path",
@@ -51,7 +131,15 @@
                 "errorMessage": "index: BAI, CRAI, CSI or TBI of the file"
             }
         },
-        "required": ["sample", "individual", "modality"],
-        "dependentRequired": { "file": ["index"] }
+        "required": [
+            "sample",
+            "individual",
+            "modality"
+        ],
+        "dependentRequired": {
+            "file": [
+                "index"
+            ]
+        }
     }
 }

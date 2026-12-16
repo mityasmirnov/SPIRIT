@@ -33,6 +33,16 @@ The directories listed below will be created in the results directory after the 
 
 </details>
 
+### Contamination (optional)
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `verifybamid/`: `<sample>.selfSM` (FREEMIX = estimated fraction of reads from another individual), `<sample>.log`,
+  `<sample>.Ancestry` (VerifyBamID2's ancestry PCs).
+
+</details>
+
 ### Expression checks
 
 <details markdown="1">
@@ -55,7 +65,7 @@ The directories listed below will be created in the results directory after the 
 
 - `spiritqc/spirit.samples.tsv`: one row per data file: `identity` (the worst call over its pairs; NOT_TESTABLE when it
   has none), `n_pairs`, `sex_recorded`, `sex_predicted`, `sex_by_modality` (predicted sex of every modality of the
-  individual, for the cross-modality concordance), `contamination`, `conflicts` (in words) and `status`
+  individual, for the cross-modality concordance), `contamination` (somalier CHARR), `freemix` (VerifyBamID2, when run), `conflicts` (in words) and `status`
   (fail, check or pass).
 - `spiritqc/spirit.pairs.tsv`: all pair rows of all checks together.
 - `spiritqc/*_mqc.tsv`: the same two tables for MultiQC.

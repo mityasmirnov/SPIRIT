@@ -1,0 +1,34 @@
+nextflow_pipeline {
+
+    name "Contamination branch (VerifyBamID2) on public nf-core test data"
+    script "../main.nf"
+    tag "pipeline"
+    tag "verifybamid"
+
+    test("VerifyBamID2 on the nf-core test BAM") {
+        config "./verifybamid.config"
+
+        when {
+            params {
+                outdir                 = "$outputDir"
+                input                  = "${projectDir}/tests/data/verifybamid/samplesheet.csv"
+                fasta                  = 'https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/genome/genome.fasta'
+                somalier_sites         = null   // this test covers contamination only
+                rna_matrix             = null
+                protein_matrix         = null
+                verifybamid_svd_prefix = 'https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/delete_me/verifybamid/test.genome.vcf'
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
+            def header = rows[0].split('\t') as List
+            def row = [header, rows[1].split('\t', -1) as List].transpose().collectEntries()
+            assert row.sample == 'test'
+            assert row.freemix != ''                       // FREEMIX was read into the verdict
+            assert file("$outputDir/verifybamid/test.selfSM").exists()
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/spirit_software_mqc_versions.yml")).match()
+        }
+    }
+}

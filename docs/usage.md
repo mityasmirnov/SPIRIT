@@ -31,11 +31,12 @@ ARR_C,C,F1,B,A,female,array,,,arrays.vcf.gz,arrays.vcf.gz.csi
 | --- | --- | --- |
 | `sample` | yes | Unique id of the data file. Must equal the sample name inside the alignment (read-group SM) or VCF, and the column name in the expression matrices. |
 | `individual` | yes | The individual the file is recorded for. Files with the same individual are expected to match. |
-| `family` | no | Family id. First-degree relatives across different families are reported. |
+| `family` | no | Family id; several ids separated by `|` for a person in more than one family. First-degree relatives with no family in common are reported. |
 | `father`, `mother` | no | The `individual` of the recorded parents. Parent–child pairs must be first-degree. |
 | `sex` | no | Recorded sex: `male`, `female`, `unknown` or empty. |
 | `modality` | yes | `dna`, `rna`, `protein` or `array`. |
 | `batch` | no | Batch of the expression data (plex, run). Expression is centred per batch before matching. |
+| `condition` | no | Tissue or treatment of the sample (for example `fibroblast_untreated`). Expression is compared only between files of the same condition, because one person's expression differs legitimately between conditions. |
 | `ancestry` | no | Recorded ancestry, in the labels of the ancestry reference panel (for example the 1000 Genomes super-populations). |
 | `file`, `index` | no | BAM / CRAM / VCF.GZ / BCF and its index, for the genotype checks. Rows of one multi-sample VCF share the file; it is read once. |
 
@@ -51,6 +52,13 @@ found.
 `--fasta` (with its `.fai`) is the reference of the alignments. `--somalier_sites` is a somalier sites VCF for the same
 build (somalier publishes sites for GRCh37 and GRCh38). For ancestry, give the labels and the reference panel's
 `.somalier` files (`--somalier_ancestry_labels`, `--somalier_ancestry_dir`), as distributed with somalier.
+
+## Contamination
+
+somalier always reports a contamination estimate (CHARR) for DNA files. For VerifyBamID2 as well, give
+`--verifybamid_svd_prefix`: the prefix of an SVD reference (`<prefix>.UD`, `.mu`, `.bed`) for the build of the
+alignments, such as the 1000 Genomes resources distributed with VerifyBamID2. It runs on every DNA BAM / CRAM. A file
+with an estimate above `--max_contamination` (default 0.03) gets status `check`.
 
 ## Running the pipeline
 

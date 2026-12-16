@@ -202,6 +202,15 @@
                     "type": "integer",
                     "default": 300,
                     "description": "Pairs with fewer shared informative sites are NOT TESTABLE."
+                },
+                "verifybamid_svd_prefix": {
+                    "type": "string",
+                    "description": "Prefix of a VerifyBamID2 SVD reference (<prefix>.UD, .mu, .bed), for example the 1000 Genomes resource shipped with VerifyBamID2 for the build of the alignments. When given, VerifyBamID2 estimates contamination (FREEMIX) for every DNA BAM / CRAM."
+                },
+                "max_contamination": {
+                    "type": "number",
+                    "default": 0.03,
+                    "description": "A DNA file with a contamination estimate (CHARR or FREEMIX) above this gets status 'check'."
                 }
             }
         },
@@ -213,8 +222,7 @@
             "properties": {
                 "expr_pcs": {
                     "type": "integer",
-                    "default": 0,
-                    "description": "Principal components removed before correlation. Default 0: batches from the sheet are centred instead, because PCs can erase replicate signal."
+                    "description": "Principal components removed after batch centring. Default: min(20, samples / 40); none below 40 samples, where a component can be the replicates themselves."
                 },
                 "expr_t_match": {
                     "type": "number",
@@ -225,6 +233,11 @@
                     "type": "number",
                     "default": 2.0,
                     "description": "MISMATCH when the robust z of the expected partner is below this."
+                },
+                "protein_sex": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Also predict sex from the protein matrix (proteins with Y-specific peptides: RPS4Y1, DDX3Y, EIF1AY). Less reliable than DNA or RNA sex."
                 }
             }
         }

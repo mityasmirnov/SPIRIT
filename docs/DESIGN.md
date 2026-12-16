@@ -18,7 +18,7 @@ DNA (exome, genome, genotyping arrays), RNA-seq and proteomics.
 | Sex | Does the molecular sex agree with the recorded sex, per modality? | DNA, RNA, protein | DNA: X heterozygosity + Y depth (somalier); RNA: XIST vs chrY genes; protein: chrY proteins |
 | Ancestry | Does the genetic ancestry agree with the record? | DNA | somalier ancestry, projection on a labelled 1000 Genomes reference |
 | Relatedness | Do recorded families agree with the genetics? | DNA, pedigree | somalier relatedness against the pedigree |
-| Contamination | Is a DNA sample a mixture of two individuals? | BAM / CRAM | somalier CHARR estimate; VerifyBamID2 (FREEMIX) planned |
+| Contamination | Is a DNA sample a mixture of two individuals? | BAM / CRAM | somalier CHARR estimate; VerifyBamID2 FREEMIX (optional, SVD reference) |
 
 ## Calls
 
@@ -44,8 +44,8 @@ Conflicts are reported in seven classes:
 
 ## Pipeline layout
 
-- nf-core modules used: `somalier/extract`, `somalier/relate`, `somalier/ancestry`, `multiqc`. `verifybamid/verifybamid2`
-  is installed but not wired yet (planned alternative contamination estimate).
+- nf-core modules used: `somalier/extract`, `somalier/relate`, `somalier/ancestry`, `verifybamid/verifybamid2`
+  (optional), `multiqc`.
 - Local modules (Python package `spiritqc`, one container): expression matching (RNA–protein, protein–protein),
   expression sex (RNA, protein), cross-modality sex concordance, conflict classes from the somalier pairs and the pedigree, and the final verdict table.
 - One sample sheet: one row per data file, with the individual, family, recorded sex, modality and file paths.
@@ -55,10 +55,24 @@ Conflicts are reported in seven classes:
 
 - Test profile on synthetic and public data only (simulated swaps, sex flips and mixtures are found; no false calls on
   clean samples).
-- Before the first release: parity with the existing private identity checks of the authors' cohort (run privately; only
-  aggregate agreement numbers are published).
 
 ## Phase 2
 
 DNA–protein cis-effect model; RNA genotype concordance at DNA-called sites; NGSCheckMate / Picard fingerprints as
 alternatives; public proteomics cohorts as an external matching test.
+
+## Design notes
+
+- **Expression matching removes hidden factors.** Cell state, culture and run hide the individual signal in larger
+  studies; up to 20 principal components are removed after batch centring (min(20, samples / 40); none in small
+  studies, where a component can be the replicates themselves).
+- **Expression is compared within one condition** (`condition` column): one person's expression differs legitimately
+  between treatments and tissues.
+- **Relatedness alone over-calls relatives** under population structure and consanguinity; first-degree pairs are split
+  by IBS0 relative to the unrelated pairs of the same run. Genotype matrices that fill missing calls with the reference
+  allele bias kinship and should not be used.
+- **A mixed DNA sample looks related to everyone.** Files with excess heterozygosity (robust z > 5) are flagged and their
+  pairs are not used as relationship evidence.
+- **Protein sex** uses proteins with Y-specific peptides (RPS4Y1, DDX3Y, EIF1AY); KDM5D, USP9Y and UTY protein groups
+  usually share peptides with their X paralogues. It is less reliable than DNA or RNA sex.
+- **somalier uses at most 65,535 sites**; a larger sites file is truncated in order, which can drop chrX entirely.

@@ -22,8 +22,10 @@ def read_matrix(path: str) -> pd.DataFrame:
 
 
 def standardise(m: pd.DataFrame, log: bool) -> pd.DataFrame:
-    """log2(x+1) if asked, then median / MAD per feature, clipped at +-6."""
+    """log2(x+1) if asked; per-sample median removed (sequencing depth, protein loading); then median / MAD per
+    feature, clipped at +-6."""
     x = np.log2(m.astype(float) + 1) if log else m.astype(float)
+    x = x - x.median()
     med = x.median(axis=1)
     mad = (x.sub(med, axis=0)).abs().median(axis=1) * 1.4826
     z = x.sub(med, axis=0).div(mad.where(mad > 1e-6), axis=0)
@@ -71,7 +73,7 @@ def corr(a: pd.DataFrame, b: pd.DataFrame, min_features: int) -> tuple[pd.DataFr
     return pd.DataFrame(x.T @ y / n, index=a.columns, columns=b.columns), n
 
 
-def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bool, log_b: bool, pcs: int = 0, batch: dict | None = None, individual: dict | None = None,
+def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bool, log_b: bool, pcs: int | None = None, batch: dict | None = None, individual: dict | None = None,
           min_features: int = 200, t_match: float = 4.0, t_mismatch: float = 2.0) -> pd.DataFrame:
     """Score expected pairs (columns sample_a, sample_b) and call each.
 
@@ -79,7 +81,13 @@ def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bo
     MATCH if the best partner of sample_a is the expected partner or another file of the same individual (from
     `individual`, sample -> individual) and z >= t_match; MISMATCH if z < t_mismatch;
     AMBIGUOUS otherwise; NOT_TESTABLE if fewer than min_features shared features.
+
+    pcs: principal components removed after batch centring; None = auto, min(20, samples / 40) (none below 40 samples,
+    where a component can be the replicates themselves). Larger studies carry hidden structure (cell state, culture,
+    run) that hides the individual signal; small studies have too few samples to estimate it.
     """
+    if pcs is None:
+        pcs = min(20, min(a.shape[1], b.shape[1]) // 40)
     za = remove_pcs(center_batches(standardise(a, log_a), batch), pcs)
     zb = za if b is a else remove_pcs(center_batches(standardise(b, log_b), batch), pcs)
     r, n = corr(za, zb, min_features)

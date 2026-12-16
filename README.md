@@ -23,7 +23,7 @@ data enter an analysis.
 | Relatedness | Do the recorded families agree with the genetics? | somalier relatedness against the recorded parents and families |
 | Sex, per modality | Does the molecular sex of each file agree with the record and with the other modalities? | DNA: X heterozygosity and Y depth; RNA: XIST and chrY genes; protein: chrY proteins; then concordance across the files of one individual |
 | Ancestry | Does the genetic ancestry agree with the record? | somalier ancestry on a labelled reference panel (optional) |
-| Contamination | Is a DNA sample a mixture of two individuals? | somalier contamination estimate (CHARR) |
+| Contamination | Is a DNA sample a mixture of two individuals? | somalier contamination estimate (CHARR); VerifyBamID2 FREEMIX when an SVD reference is given (`--verifybamid_svd_prefix`) |
 
 Every expected pair gets one call: **MATCH**, **AMBIGUOUS**, **MISMATCH** or **NOT TESTABLE** (too little shared
 signal). A missing modality is a coverage gap, not an error. When a pair is a MISMATCH, SPIRIT reports the best partner

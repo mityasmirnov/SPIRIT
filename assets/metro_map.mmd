@@ -1,6 +1,7 @@
 %%metro title: mityasmirnov/spirit
 %%metro mode: light
 %%metro line: dna | Genotype fingerprints (DNA, array and RNA alignments / VCFs) | #475569
+%%metro line: contam | Contamination (VerifyBamID2, optional) | #64748b
 %%metro line: rna | RNA counts | #2f6fb0
 %%metro line: protein | Protein matrix | #d4572a
 %%metro line: planned | Planned: DNA-proteome match | #c9d1d9
@@ -9,6 +10,7 @@ graph LR
     subgraph inputs [Inputs]
         dnaaln([DNA / array BAM, CRAM, VCF])
         rnaaln([RNA BAM / VCF])
+        dnabam([DNA BAM / CRAM])
         rnam([RNA counts])
         protm([protein matrix])
     end
@@ -16,7 +18,10 @@ graph LR
         extract[somalier extract]
         relate[somalier relate]
         ancestry[somalier ancestry]
-        dnacalls[pair calls, DNA sex, contamination]
+        dnacalls[pair calls, DNA sex, CHARR]
+    end
+    subgraph contamination [Contamination]
+        vbid[VerifyBamID2, optional]
     end
     subgraph expression [Expression checks]
         exmatch[expression match]
@@ -30,6 +35,8 @@ graph LR
         multiqc[MultiQC]
     end
     dnaaln -->|dna| extract
+    dnabam -->|contam| vbid
+    vbid -->|contam| verdict
     rnaaln -->|dna| extract
     extract -->|dna| relate
     extract -->|dna| ancestry

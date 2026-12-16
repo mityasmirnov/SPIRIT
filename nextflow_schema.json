@@ -202,6 +202,15 @@
                     "type": "integer",
                     "default": 300,
                     "description": "Pairs with fewer shared informative sites are NOT TESTABLE."
+                },
+                "verifybamid_svd_prefix": {
+                    "type": "string",
+                    "description": "Prefix of a VerifyBamID2 SVD reference (<prefix>.UD, .mu, .bed), for example the 1000 Genomes resource shipped with VerifyBamID2 for the build of the alignments. When given, VerifyBamID2 estimates contamination (FREEMIX) for every DNA BAM / CRAM."
+                },
+                "max_contamination": {
+                    "type": "number",
+                    "default": 0.03,
+                    "description": "A DNA file with a contamination estimate (CHARR or FREEMIX) above this gets status 'check'."
                 }
             }
         },

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+from pathlib import Path
 
 import pandas as pd
 
@@ -55,12 +56,22 @@ def cmd_dna(a):
         out["ancestry"].to_csv(f"{a.prefix}.ancestry.tsv", sep="\t", index=False)
 
 
+def read_freemix(paths: list[str]) -> dict:
+    """VerifyBamID2 <sample>.selfSM files -> {sample: FREEMIX}. The sample is taken from the file name (the tool
+    writes a default SEQ_ID)."""
+    out = {}
+    for p in paths:
+        d = pd.read_csv(p, sep="\t")
+        out[Path(p).name.removesuffix(".selfSM")] = float(d["FREEMIX"].iloc[0])
+    return out
+
+
 def cmd_verdict(a):
     sheet = read_sheet(a.samplesheet)
-    pairs = pd.concat([pd.read_csv(p, sep="\t") for p in a.pairs] or [pd.DataFrame(columns=["sample_a", "sample_b", "call", "conflict"])])
+    pairs = pd.concat([pd.read_csv(p, sep="\t") for p in a.pairs] or [pd.DataFrame(columns=["sample_a", "sample_b", "pair_type", "call", "conflict"])])
     sx = pd.concat([pd.read_csv(p, sep="\t") for p in a.sex] or [pd.DataFrame(columns=["sample", "sex_predicted", "conflict"])])
     anc = pd.read_csv(a.ancestry, sep="\t") if a.ancestry else None
-    per = verdict.samples(sheet, pairs, sx, anc, a.max_contamination)
+    per = verdict.samples(sheet, pairs, sx, anc, a.max_contamination, read_freemix(a.freemix))
     pairs = pairs.sort_values(["pair_type", "sample_a", "sample_b"], kind="stable")  # input order varies between runs
     pairs.to_csv(f"{a.prefix}.pairs.tsv", sep="\t", index=False)
     per.to_csv(f"{a.prefix}.samples.tsv", sep="\t", index=False)
@@ -112,6 +123,7 @@ def main(argv=None):
     v.add_argument("--pairs", nargs="*", default=[])
     v.add_argument("--sex", nargs="*", default=[])
     v.add_argument("--ancestry")
+    v.add_argument("--freemix", nargs="*", default=[], help="VerifyBamID2 <sample>.selfSM files")
     v.add_argument("--max-contamination", type=float, default=0.03, help="DNA contamination estimate above this: check")
     v.add_argument("--prefix", required=True)
     v.set_defaults(fn=cmd_verdict)

@@ -1,0 +1,22 @@
+{
+    "VerifyBamID2 on the nf-core test BAM": {
+        "content": [
+            {
+                "SPIRITQC_VERDICT": {
+                    "spiritqc": "0.1.0.dev0"
+                },
+                "VERIFYBAMID_VERIFYBAMID2": {
+                    "verifybamid2": "2.0.1"
+                },
+                "Workflow": {
+                    "mityasmirnov/spirit": "v0.1.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-12-16T10:14:06.116489894",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

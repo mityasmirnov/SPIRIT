@@ -52,6 +52,13 @@ found.
 build (somalier publishes sites for GRCh37 and GRCh38). For ancestry, give the labels and the reference panel's
 `.somalier` files (`--somalier_ancestry_labels`, `--somalier_ancestry_dir`), as distributed with somalier.
 
+## Contamination
+
+somalier always reports a contamination estimate (CHARR) for DNA files. For VerifyBamID2 as well, give
+`--verifybamid_svd_prefix`: the prefix of an SVD reference (`<prefix>.UD`, `.mu`, `.bed`) for the build of the
+alignments, such as the 1000 Genomes resources distributed with VerifyBamID2. It runs on every DNA BAM / CRAM. A file
+with an estimate above `--max_contamination` (default 0.03) gets status `check`.
+
 ## Running the pipeline
 
 The typical command for running the pipeline is as follows:

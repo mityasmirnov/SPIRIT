@@ -15,6 +15,7 @@ Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co
 - Expression checks: RNA–protein, protein–protein and RNA–RNA matching by batch-centred correlation with a robust
   z-score; sex from RNA (chrY genes, XIST) and protein (chrY proteins).
 - Verdict per data file and per pair; MultiQC tables.
+- Optional VerifyBamID2 contamination estimate (FREEMIX) beside somalier's CHARR; test on public nf-core data.
 - Python package `spiritqc` with its container and conda environment; synthetic test study (`-profile test`).
 
 ### `Fixed`

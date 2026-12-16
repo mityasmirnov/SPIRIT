@@ -41,3 +41,23 @@ def test_sex_discordant_between_modalities():
     assert (v.status == "fail").all()
     assert v.at["D", "sex_by_modality"] == "dna=male; protein=female; rna=male"
     assert "differs between modalities" in v.at["P", "conflicts"]
+
+
+def test_freemix_marks_check(tmp_path):
+    from spiritqc import verdict
+    f = tmp_path / "D.selfSM"
+    f.write_text("#SEQ_ID\tRG\tCHIP_ID\t#SNPS\t#READS\tAVG_DP\tFREEMIX\nDefaultSampleName\tNA\tNA\t1000\t5000\t5.0\t0.08\n")
+    sheet = pd.DataFrame({"sample": ["D"], "individual": "X", "modality": ["dna"], "sex": ""})
+    sex = pd.DataFrame({"sample": ["D"], "sex_predicted": ["male"], "conflict": None})
+    v = verdict.samples(sheet, pd.DataFrame(columns=["sample_a", "sample_b", "call"]), sex, None,
+                        freemix=cli.read_freemix([str(f)])).set_index("sample")
+    assert v.at["D", "freemix"] == 0.08 and v.at["D", "status"] == "check"
+
+
+def test_verdict_with_contamination_only(tmp_path):
+    (tmp_path / "s.csv").write_text("sample,individual,family,father,mother,sex,modality\nD,X,,,,,dna\n")
+    (tmp_path / "D.selfSM").write_text("#SEQ_ID\tFREEMIX\nDefaultSampleName\t0.001\n")
+    cli.main(["verdict", "--samplesheet", str(tmp_path / "s.csv"), "--freemix", str(tmp_path / "D.selfSM"),
+              "--prefix", str(tmp_path / "v")])
+    v = pd.read_csv(tmp_path / "v.samples.tsv", sep="\t")
+    assert v.status.tolist() == ["pass"] and v.identity.tolist() == ["NOT_TESTABLE"]

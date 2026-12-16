@@ -93,7 +93,7 @@
             [
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
                 "multiqc_spirit_pair_checks.txt:md5,3963b39f015069d4050b9060d7b73e8a",
-                "multiqc_spirit_sample_verdict.txt:md5,621fda62a27330d8ba944505b20f5d4a",
+                "multiqc_spirit_sample_verdict.txt:md5,4a79b54c0c48bc722bd092ee2d6f4a12",
                 "DNA_SYN00.somalier:md5,3e097454b4139b87d56426696cf07f58",
                 "DNA_SYN01.somalier:md5,7d4262366ae0feeb90e4500a71309356",
                 "DNA_SYN02.somalier:md5,632e69af928256a018a96571c9859b03",
@@ -129,11 +129,11 @@
                 "spirit.dna_sex.tsv:md5,df9adea1477145b35281cf5c677510d0",
                 "spirit.pairs.tsv:md5,6cb8c4676564e475149a141d9cd74848",
                 "spirit.pairs_mqc.tsv:md5,dc43bbea2c3ec9ce2f9d219b64fa4b2a",
-                "spirit.samples.tsv:md5,0052f21851a5827369bb8f3b73fc20be",
-                "spirit.samples_mqc.tsv:md5,4db7ac82cdcb931c6bb8c2db85a9cf27"
+                "spirit.samples.tsv:md5,002450f804148e337fc8a5e722a343a0",
+                "spirit.samples_mqc.tsv:md5,47a7cbb5eb21f25b9abd397f71ede527"
             ]
         ],
-        "timestamp": "2026-12-14T21:30:37.708873463",
+        "timestamp": "2026-12-16T10:03:33.689156861",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

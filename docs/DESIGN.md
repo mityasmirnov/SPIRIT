@@ -18,7 +18,7 @@ DNA (exome, genome, genotyping arrays), RNA-seq and proteomics.
 | Sex | Does the molecular sex agree with the recorded sex, per modality? | DNA, RNA, protein | DNA: X heterozygosity + Y depth (somalier); RNA: XIST vs chrY genes; protein: chrY proteins |
 | Ancestry | Does the genetic ancestry agree with the record? | DNA | somalier ancestry, projection on a labelled 1000 Genomes reference |
 | Relatedness | Do recorded families agree with the genetics? | DNA, pedigree | somalier relatedness against the pedigree |
-| Contamination | Is a DNA sample a mixture of two individuals? | BAM / CRAM | somalier CHARR estimate; VerifyBamID2 (FREEMIX) planned |
+| Contamination | Is a DNA sample a mixture of two individuals? | BAM / CRAM | somalier CHARR estimate; VerifyBamID2 FREEMIX (optional, SVD reference) |
 
 ## Calls
 
@@ -44,8 +44,8 @@ Conflicts are reported in seven classes:
 
 ## Pipeline layout
 
-- nf-core modules used: `somalier/extract`, `somalier/relate`, `somalier/ancestry`, `multiqc`. `verifybamid/verifybamid2`
-  is installed but not wired yet (planned alternative contamination estimate).
+- nf-core modules used: `somalier/extract`, `somalier/relate`, `somalier/ancestry`, `verifybamid/verifybamid2`
+  (optional), `multiqc`.
 - Local modules (Python package `spiritqc`, one container): expression matching (RNA–protein, protein–protein),
   expression sex (RNA, protein), cross-modality sex concordance, conflict classes from the somalier pairs and the pedigree, and the final verdict table.
 - One sample sheet: one row per data file, with the individual, family, recorded sex, modality and file paths.

@@ -9,9 +9,9 @@ ORDER = {"MISMATCH": 0, "AMBIGUOUS": 1, "MATCH": 2, "NOT_TESTABLE": 3}
 
 
 def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestry: pd.DataFrame | None,
-            max_contamination: float = 0.03) -> pd.DataFrame:
+            max_contamination: float = 0.03, freemix: dict | None = None) -> pd.DataFrame:
     """Per sample: worst call over its expected pairs (or NOT_TESTABLE without pairs), predicted sex of this file and
-    of every modality of the individual (concordance), contamination estimate (DNA), conflict list. Status: fail on a MISMATCH or a conflict, check on AMBIGUOUS or contamination."""
+    of every modality of the individual (concordance), contamination estimates (DNA: somalier CHARR, and VerifyBamID2 FREEMIX when run), conflict list. Status: fail on a MISMATCH or a conflict, check on AMBIGUOUS or contamination."""
     pairs = pairs.assign(conflict=pairs.get("conflict"))  # expression checks have calls, no DNA conflict class
     long = pd.concat([pairs.rename(columns={"sample_a": "sample"}), pairs.rename(columns={"sample_b": "sample"})])
     conf = [long[["sample", "conflict"]], sex[["sample", "conflict"]]]
@@ -31,12 +31,14 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
         cs = sorted({int(c) for c in conf.loc[conf["sample"] == r.sample, "conflict"]})
         sx = sex.loc[sex["sample"] == r.sample, "sex_predicted"]
         cont = sex.loc[sex["sample"] == r.sample].get("contamination", pd.Series(dtype=float)).dropna()
-        contaminated = bool(len(cont)) and cont.iloc[0] > max_contamination
+        fm = (freemix or {}).get(r.sample)
+        contaminated = (bool(len(cont)) and cont.iloc[0] > max_contamination) or (fm is not None and fm > max_contamination)
         rows.append({"sample": r.sample, "individual": r.individual, "modality": r.modality,
                      "identity": calls[0] if calls else "NOT_TESTABLE", "n_pairs": len(mine),
                      "sex_recorded": r.sex or "", "sex_predicted": sx.iloc[0] if len(sx) else "",
                      "sex_by_modality": by_ind.get(r.individual, ""),
                      "contamination": cont.iloc[0] if len(cont) else None,
+                     "freemix": fm,
                      "conflicts": "; ".join(CONFLICTS[c] for c in cs), "status": "fail" if cs or "MISMATCH" in calls
                      else "check" if "AMBIGUOUS" in calls or contaminated else "pass"})
     return pd.DataFrame(rows)

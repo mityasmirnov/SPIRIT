@@ -25,11 +25,12 @@ def study(n_ind: int = 24, n_genes: int = 2000, seed: int = 1) -> dict:
     xsig = np.where((np.array(genes) == XIST)[:, None], np.where(sex == "female", 4.0, -4.0)[None, :], 0)
     truth = base[:, None] + person + ysig + xsig
 
+    shift = rng.normal(0, 1.5, (n_genes, 3))  # strong per-batch shifts, as in multiplexed proteomics or runs
+
     def assay(cols, noise, batches=None):
         idx = [ind.index(c) for c in cols]
         x = truth[:, idx] + rng.normal(0, noise, (n_genes, len(idx)))
-        if batches is not None:  # strong per-batch shifts, as in multiplexed proteomics or sequencing runs
-            shift = rng.normal(0, 1.5, (n_genes, 3))
+        if batches is not None:
             x = x + shift[:, batches]
         return x
 
@@ -127,8 +128,10 @@ def genotype_vcf(st: dict, outdir: str, n_auto: int = 6000, n_x: int = 600, n_y:
     haps = {}
     for i, r in sh.iterrows():  # two haplotypes per individual; trio child takes one from the recorded father
         h = (rng.random((2, len(sites))) < af).astype(int)
-        if r.father:
-            h[0] = haps[r.father][rng.integers(0, 2)]
+        if r.father:  # the paternal haplotype: a recombinant of the father's two, crossovers every ~500 sites
+            fa = haps[r.father]
+            pick = np.repeat(rng.integers(0, 2, len(sites) // 500 + 1), 500)[:len(sites)]
+            h[0] = np.where(pick == 0, fa[0], fa[1])
         haps[r.individual] = h
     haps[ind[23]] = haps[ind[22]].copy()  # the DNA mix-up
     true_sex[ind[23]] = true_sex[ind[22]]

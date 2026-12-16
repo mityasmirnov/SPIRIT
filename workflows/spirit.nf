@@ -12,6 +12,7 @@ include { SPIRITQC_EXPR_MATCH    } from '../modules/local/spiritqc/expr_match/ma
 include { SPIRITQC_EXPR_SEX      } from '../modules/local/spiritqc/expr_sex/main'
 include { SPIRITQC_DNA           } from '../modules/local/spiritqc/dna/main'
 include { SPIRITQC_VERDICT       } from '../modules/local/spiritqc/verdict/main'
+include { SPIRITQC_PEDIGREE      } from '../modules/local/spiritqc/pedigree/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -100,12 +101,23 @@ workflow SPIRIT {
           matrices[a][0], matrices[b][0] ]
     })
     SPIRITQC_EXPR_MATCH(ch_match_in, ch_sheet)
-    // protein sex is opt-in: on raw TMT intensities it was not reliable (see docs/DESIGN.md)
+    // protein sex: analysed by default, low reliability (a discrepancy is a check, not a failure)
     def ch_sex_in = channel.fromList(matrices.findAll { m, v -> m != 'protein' || params.protein_sex }
         .collect { m, v -> [ [ id: "${m}_sex", modality: m, log: v[1] ], v[0] ] })
     SPIRITQC_EXPR_SEX(ch_sex_in, ch_sheet)
     ch_pairs = ch_pairs.mix(SPIRITQC_EXPR_MATCH.out.pairs.map { _meta, f -> f })
     ch_sex = ch_sex.mix(SPIRITQC_EXPR_SEX.out.sex.map { _meta, f -> f })
+
+    //
+    // Pedigree curation: curated PED file and the review of the recorded pedigree against the genetics
+    //
+    if (params.somalier_sites) {
+        SPIRITQC_PEDIGREE(
+            SOMALIER_RELATE.out.pairs_tsv.combine(ch_sex.collect().map { s -> [ s ] }),
+            ch_sheet
+        )
+        ch_multiqc_files = ch_multiqc_files.mix(SPIRITQC_PEDIGREE.out.mqc.map { _meta, f -> f })
+    }
 
     //
     // Verdict: every check per data file, and MultiQC tables

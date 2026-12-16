@@ -16,6 +16,12 @@ Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co
   z-score; sex from RNA (chrY genes, XIST) and protein (chrY proteins).
 - Verdict per data file and per pair; MultiQC tables.
 - Optional VerifyBamID2 contamination estimate (FREEMIX) beside somalier's CHARR; test on public nf-core data.
+- Pedigree curation (`spiritqc pedigree`): curated PED file for drawing tools and a review table of corrections
+  suggested by the genetics (sex, parent sex, parent links, siblings, relatives across families, duplicates).
+- Duplicates per modality: DNA and RNA by genotype (somalier), RNA and protein by expression profile (class 8).
+- Protein sex analysed by default; its discrepancies are a check (class 9), not a failure.
+- Documentation: every check by modality, tool and status (implemented or planned); metro map with ancestry, sex per
+  modality, duplicates and pedigree curation.
 - Method changes: expression matching removes min(20, samples / 40) principal
   components and each sample's median; optional `condition` column; first-degree pairs split by IBS0; excess
   heterozygosity flag (possible mixture) whose pairs give no relationship evidence; DNA sex thresholds and Y-depth rule

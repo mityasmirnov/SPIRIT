@@ -20,12 +20,16 @@ def test_planted_errors_found_and_clean_samples_pass(tmp_path):
               "--sex", str(d / "rs.tsv"), str(d / "ps.tsv"), str(d / "t.dna_sex.tsv"), "--prefix", str(d / "spirit")])
     v = pd.read_csv(d / "spirit.samples.tsv", sep="\t").set_index("sample")
 
-    # planted: RNA swap of SYN20 / SYN21, a replicate of SYN01 that is SYN22, recorded-sex error of SYN23,
-    # one DNA mix-up (SYN22 and SYN23 share a genotype)
+    # planted: RNA swap of SYN20 / SYN21, a replicate of SYN01 that is SYN22 (so it duplicates PROT_SYN22),
+    # recorded-sex error of SYN23 (protein sex: low reliability, so only a check), one DNA mix-up (SYN22 and SYN23)
     expected_fail = {"RNA_SYN20", "RNA_SYN21", "PROT_SYN20", "PROT_SYN21", "RNA_SYN01", "PROT_SYN01", "PROT_SYN01_rep",
-                     "RNA_SYN23", "PROT_SYN23", "DNA_SYN23", "DNA_SYN22"}
+                     "PROT_SYN22", "RNA_SYN23", "DNA_SYN23", "DNA_SYN22"}
     assert set(v.index[v.status == "fail"]) == expected_fail
-    assert (v.drop(index=list(expected_fail)).status == "pass").all()
+    assert v.at["PROT_SYN23", "status"] == "check" and "low reliability" in v.at["PROT_SYN23", "conflicts"]
+    assert "same expression profile" in v.at["PROT_SYN22", "conflicts"]
+    # RNA_SYN22's best protein partner is the mislabelled replicate (truly SYN22, recorded as SYN01): a check
+    assert v.at["RNA_SYN22", "status"] == "check"
+    assert (v.drop(index=list(expected_fail) + ["PROT_SYN23", "RNA_SYN22"]).status == "pass").all()
     assert "molecular sex differs" in v.at["DNA_SYN23", "conflicts"]
     assert "same genotype" in v.at["DNA_SYN22", "conflicts"]
     rp = pd.read_csv(d / "rp.tsv", sep="\t").set_index("sample_a")
@@ -92,3 +96,25 @@ def test_person_in_two_families():
     pairs = pd.DataFrame({"sample_a": ["A", "A"], "sample_b": ["B", "C"], "relatedness": 0.5, "ibs0": 0, "n": 5000})
     out = dna.pair_calls(pairs, sheet)
     assert out.sample_b.tolist() == ["C"] and out.conflict.tolist() == [4]
+
+
+def test_pedigree_review_and_ped():
+    from spiritqc import pedigree
+    sheet = pd.DataFrame({
+        "sample": ["D_F", "D_M", "D_C", "D_S", "D_X"], "individual": ["F", "M", "C", "S", "X"],
+        "family": ["A", "A", "A", "A", "B"], "father": ["", "", "F", "", ""], "mother": ["", "", "", "", ""],
+        "sex": ["female", "female", "male", "male", "male"], "modality": "dna"})
+    pairs = pd.DataFrame({"sample_a": ["D_F", "D_M", "D_C", "D_C", "D_S"] + [f"D_{i}" for i in "FMCSX" for _ in range(0)],
+                          "sample_b": ["D_C", "D_C", "D_S", "D_X", "D_X"],
+                          "relatedness": [0.5, 0.5, 0.5, 0.5, 0.0], "ibs0": [0, 0, 175, 0, 700], "n": 10000})
+    # an unrelated baseline: many unrelated pairs with IBS0 fraction 0.07
+    base = pd.DataFrame({"sample_a": "U1", "sample_b": [f"U{i}" for i in range(2, 60)], "relatedness": 0.0,
+                         "ibs0": 700, "n": 10000})
+    sex = pd.DataFrame({"sample": ["D_F", "D_M", "D_C"], "sex_predicted": ["male", "female", "male"], "conflict": None})
+    ped, rev = pedigree.review(sheet, pd.concat([pairs, base]), sex)
+    issues = set(zip(rev.issue, rev.individual_a, rev.individual_b))
+    assert ("sex", "F", "") in issues                                 # recorded female, molecular male
+    assert ("parent-child not recorded", "C", "M") in issues          # the mother link is missing
+    assert ("siblings without shared parents", "C", "S") in issues    # full siblings, parents not recorded alike
+    assert ("first-degree across families", "C", "X") in issues
+    assert set(ped.individual) == {"F", "M", "C", "S", "X"} and ped.shape[1] == 6

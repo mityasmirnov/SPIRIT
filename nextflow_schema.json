@@ -236,8 +236,8 @@
                 },
                 "protein_sex": {
                     "type": "boolean",
-                    "default": false,
-                    "description": "Also predict sex from the protein matrix (proteins with Y-specific peptides: RPS4Y1, DDX3Y, EIF1AY). Less reliable than DNA or RNA sex."
+                    "default": true,
+                    "description": "Predict sex from the protein matrix (proteins with Y-specific peptides: RPS4Y1, DDX3Y, EIF1AY). Less reliable than DNA or RNA sex: a discrepancy gives status 'check', never 'fail'."
                 }
             }
         }

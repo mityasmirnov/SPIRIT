@@ -1,10 +1,11 @@
 %%metro title: mityasmirnov/spirit
 %%metro mode: light
+%%metro permissive: true
 %%metro line: dna | Genotype fingerprints (DNA, array and RNA alignments / VCFs) | #475569
 %%metro line: contam | Contamination (VerifyBamID2, optional) | #64748b
 %%metro line: rna | RNA counts | #2f6fb0
 %%metro line: protein | Protein matrix | #d4572a
-%%metro line: planned | Planned: DNA-proteome match | #c9d1d9
+%%metro line: planned | Planned | #d0d0d0
 %%metro line: qc | Verdict and report | #94a3b8
 graph LR
     subgraph inputs [Inputs]
@@ -17,15 +18,20 @@ graph LR
     subgraph genotype [Genotype fingerprints]
         extract[somalier extract]
         relate[somalier relate]
-        ancestry[somalier ancestry]
-        dnacalls[pair calls, DNA sex, CHARR]
+        ancestry[ancestry: somalier, DNA RNA array]
+        dnacalls[identity, duplicates, relationships, DNA sex]
+        ancplan[ancestry: PCA and gnomAD classifier, planned]
+    end
+    subgraph pedigree [Pedigree curation]
+        ped[PED file and review]
     end
     subgraph contamination [Contamination]
         vbid[VerifyBamID2, optional]
     end
     subgraph expression [Expression checks]
-        exmatch[expression match]
-        exsex[expression sex]
+        exmatch[identity and duplicates]
+        rnasex[RNA sex]
+        protsex[protein sex, low reliability]
     end
     subgraph dnaprot [DNA-proteome]
         dpmatch[genotype vs proteome, planned]
@@ -35,20 +41,23 @@ graph LR
         multiqc[MultiQC]
     end
     dnaaln -->|dna| extract
-    dnabam -->|contam| vbid
-    vbid -->|contam| verdict
     rnaaln -->|dna| extract
+    dnaaln -->|planned| ancplan
     extract -->|dna| relate
     extract -->|dna| ancestry
     relate -->|dna| dnacalls
     ancestry -->|dna| dnacalls
+    dnacalls -->|dna| ped
+    ped -->|dna| verdict
     extract -->|planned| dpmatch
+    dnabam -->|contam| vbid
+    vbid -->|contam| verdict
     rnam -->|rna| exmatch
     protm -->|protein| exmatch
     protm -->|planned| dpmatch
-    rnam -->|rna| exsex
-    protm -->|protein| exsex
-    dnacalls -->|dna| verdict
+    rnam -->|rna| rnasex
+    protm -->|protein| protsex
     exmatch -->|rna,protein| verdict
-    exsex -->|rna,protein| verdict
+    rnasex -->|rna| verdict
+    protsex -->|protein| verdict
     verdict -->|qc| multiqc

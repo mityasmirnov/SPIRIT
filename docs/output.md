@@ -88,7 +88,7 @@ The directories listed below will be created in the results directory after the 
 Conflict classes: 1 same individual, different genotype; 2 different individuals, same genotype; 3 recorded parent and
 child not first-degree; 4 first-degree relatives across families; 5 molecular sex differs from the recorded sex;
 6 genetic ancestry differs from the record; 7 molecular sex differs between DNA and RNA of one individual;
-8 different individuals, same expression profile; 9 protein sex differs (low reliability; status check).
+8 possible duplicate expression profile (check); 9 protein sex differs (low reliability; status check).
 
 ### MultiQC
 

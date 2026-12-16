@@ -19,16 +19,16 @@ nextflow_pipeline {
             def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
             assert workflow.success
 
-            // The README quick start states: 76 files, 63 pass, 2 check, 11 fail (the planted errors and their partners)
+            // The README quick start states: 76 files, 63 pass, 3 check, 10 fail (the planted errors and their partners)
             def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
             def header = rows[0].split('\t') as List
             def table = rows.drop(1).collect { line -> [header, line.split('\t', -1) as List].transpose().collectEntries() }
             assert table.size() == 76
             assert table.count { r -> r.status == 'pass' } == 63
-            assert table.findAll { r -> r.status == 'check' }.collect { r -> r.sample }.toSet() == ['PROT_SYN23', 'RNA_SYN22'].toSet()
+            assert table.findAll { r -> r.status == 'check' }.collect { r -> r.sample }.toSet() == ['PROT_SYN23', 'RNA_SYN22', 'PROT_SYN22'].toSet()
             assert table.findAll { r -> r.status == 'fail' }.collect { r -> r.sample }.toSet() == [
                 'RNA_SYN20', 'RNA_SYN21', 'PROT_SYN20', 'PROT_SYN21',            // RNA swap
-                'RNA_SYN01', 'PROT_SYN01', 'PROT_SYN01_rep', 'PROT_SYN22',       // replicate from another individual
+                'RNA_SYN01', 'PROT_SYN01', 'PROT_SYN01_rep',                     // replicate from another individual
                 'RNA_SYN23',                                                     // recorded-sex error
                 'DNA_SYN22', 'DNA_SYN23'                                         // DNA mix-up
             ].toSet()

@@ -23,8 +23,8 @@ Each check names its modality, its tool and whether it runs now (**yes**) or is 
 | | RNA–RNA, protein–protein | the same correlation within one matrix (within one `condition`) | yes |
 | | DNA–protein | genotype against protein / peptide cis effects | planned |
 | **Duplicates** (two recorded individuals, one source) | DNA, array | somalier: relatedness ≈ 1 between different individuals | yes |
-| | RNA | somalier on RNA alignments (genotype), and expression profile (mutual best partners) | yes |
-| | protein | expression profile (mutual best partners) | yes |
+| | RNA | somalier on RNA alignments (genotype); expression profile (mutual best partners across batches, a check) | yes |
+| | protein | expression profile (mutual best partners across batches, a check) | yes |
 | **Sex**, per modality | DNA, array | X heterozygosity relative to the autosomes; Y depth where measured | yes |
 | | RNA | XIST against chrY genes, two-component mixture | yes |
 | | protein | proteins with Y-specific peptides (RPS4Y1, DDX3Y, EIF1AY); lower reliability: a discrepancy is a check | yes |
@@ -49,10 +49,11 @@ in the study, so a swap is shown together with its other half. Problems are also
 5. molecular sex differs from the recorded sex;
 6. genetic ancestry differs from the record;
 7. molecular sex differs between DNA and RNA of one individual;
-8. different individuals, same expression profile;
+8. possible duplicate expression profile: two individuals' files are each other's best partner, strongly and across
+   batches (a check; a shared genotype, class 2, confirms a duplicate);
 9. protein sex differs from the record or the other modalities (low reliability: a check, not a failure).
 
-Each data file then gets a status: **fail** (a MISMATCH or a conflict of classes 1–8), **check** (AMBIGUOUS, class 9,
+Each data file then gets a status: **fail** (a MISMATCH or a conflict of classes 1–7), **check** (AMBIGUOUS, classes 8 and 9,
 a possible mixture, or contamination above the threshold) or **pass**. Details: [docs/DESIGN.md](docs/DESIGN.md) and [docs/output.md](docs/output.md).
 
 ### How the genotype checks work
@@ -114,11 +115,11 @@ Test run on a synthetic study (no real data; 24 individuals, 76 files, 4 planted
 nextflow run mityasmirnov/spirit -profile test,docker --outdir results
 ```
 
-Expected output: `results/spiritqc/spirit.samples.tsv` lists 76 files; 63 pass, 2 check and 11 fail. The failures are
+Expected output: `results/spiritqc/spirit.samples.tsv` lists 76 files; 63 pass, 3 check and 10 fail. The failures are
 the four planted errors and their partners: an RNA swap between two individuals (2 RNA and 2 protein files), a protein
-replicate from another individual (it fails with its recorded partners and as a duplicate of the true individual's
-proteome: 4 files), a recorded-sex error (RNA, and protein as a low-reliability check) and a DNA mix-up (2 files; one
-also shows the sex error). The second check is the RNA whose best protein partner is the mislabelled replicate.
+replicate from another individual (3 files), a recorded-sex error (the RNA file; the protein file shows it as a
+low-reliability check) and a DNA mix-up (2 files; one also shows the sex error). The other two checks are the RNA and
+proteome of the individual whose replicate was mislabelled: their best partner is a file recorded for someone else.
 
 ### Your data
 

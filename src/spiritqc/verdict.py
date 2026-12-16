@@ -6,6 +6,7 @@ import pandas as pd
 from .dna import CONFLICTS
 
 ORDER = {"MISMATCH": 0, "AMBIGUOUS": 1, "MATCH": 2, "NOT_TESTABLE": 3}
+CHECK_ONLY = {8, 9}  # weaker evidence (expression duplicate, protein sex): a check, never a failure
 
 
 def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestry: pd.DataFrame | None,
@@ -37,6 +38,8 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
     for r in sheet.itertuples():
         mine = long[long["sample"] == r.sample]
         calls = sorted(mine.call, key=ORDER.get)
+        # MISMATCH rows of a duplicate pair (class 8) are checks; recorded-pair MISMATCHes fail
+        own_calls = set(mine.loc[mine.conflict.ne(8) | mine.conflict.isna(), "call"])
         cs = sorted({int(c) for c in conf.loc[conf["sample"] == r.sample, "conflict"]})
         sx = sex.loc[sex["sample"] == r.sample, "sex_predicted"]
         cont = sex.loc[sex["sample"] == r.sample].get("contamination", pd.Series(dtype=float)).dropna()
@@ -52,8 +55,8 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
                      "freemix": fm,
                      "excess_heterozygosity": mixed,
                      "conflicts": "; ".join(CONFLICTS[c] for c in cs),
-                     "status": "fail" if set(cs) - {9} or "MISMATCH" in calls
-                     else "check" if 9 in cs or "AMBIGUOUS" in calls or contaminated or mixed else "pass"})
+                     "status": "fail" if set(cs) - CHECK_ONLY or "MISMATCH" in own_calls
+                     else "check" if set(cs) & CHECK_ONLY or "AMBIGUOUS" in calls or contaminated or mixed else "pass"})
     return pd.DataFrame(rows)
 
 

@@ -20,16 +20,15 @@ def test_planted_errors_found_and_clean_samples_pass(tmp_path):
               "--sex", str(d / "rs.tsv"), str(d / "ps.tsv"), str(d / "t.dna_sex.tsv"), "--prefix", str(d / "spirit")])
     v = pd.read_csv(d / "spirit.samples.tsv", sep="\t").set_index("sample")
 
-    # planted: RNA swap of SYN20 / SYN21, a replicate of SYN01 that is SYN22 (so it duplicates PROT_SYN22),
-    # recorded-sex error of SYN23 (protein sex: low reliability, so only a check), one DNA mix-up (SYN22 and SYN23)
+    # planted: RNA swap of SYN20 / SYN21, a replicate of SYN01 that is SYN22, recorded-sex error of SYN23 (protein sex:
+    # low reliability, so only a check), one DNA mix-up (SYN22 and SYN23 share a genotype)
     expected_fail = {"RNA_SYN20", "RNA_SYN21", "PROT_SYN20", "PROT_SYN21", "RNA_SYN01", "PROT_SYN01", "PROT_SYN01_rep",
-                     "PROT_SYN22", "RNA_SYN23", "DNA_SYN23", "DNA_SYN22"}
+                     "RNA_SYN23", "DNA_SYN23", "DNA_SYN22"}
+    # checks: protein sex (low reliability); SYN22's RNA and proteome, whose best partner is the mislabelled replicate
+    expected_check = {"PROT_SYN23", "RNA_SYN22", "PROT_SYN22"}
     assert set(v.index[v.status == "fail"]) == expected_fail
-    assert v.at["PROT_SYN23", "status"] == "check" and "low reliability" in v.at["PROT_SYN23", "conflicts"]
-    assert "same expression profile" in v.at["PROT_SYN22", "conflicts"]
-    # RNA_SYN22's best protein partner is the mislabelled replicate (truly SYN22, recorded as SYN01): a check
-    assert v.at["RNA_SYN22", "status"] == "check"
-    assert (v.drop(index=list(expected_fail) + ["PROT_SYN23", "RNA_SYN22"]).status == "pass").all()
+    assert set(v.index[v.status == "check"]) == expected_check
+    assert "low reliability" in v.at["PROT_SYN23", "conflicts"]
     assert "molecular sex differs" in v.at["DNA_SYN23", "conflicts"]
     assert "same genotype" in v.at["DNA_SYN22", "conflicts"]
     rp = pd.read_csv(d / "rp.tsv", sep="\t").set_index("sample_a")
@@ -118,3 +117,16 @@ def test_pedigree_review_and_ped():
     assert ("siblings without shared parents", "C", "S") in issues    # full siblings, parents not recorded alike
     assert ("first-degree across families", "C", "X") in issues
     assert set(ped.individual) == {"F", "M", "C", "S", "X"} and ped.shape[1] == 6
+
+
+def test_expression_duplicates_need_strength_and_another_batch():
+    import numpy as np
+    from spiritqc import expr
+    names = [f"S{i}" for i in range(40)]
+    r = pd.DataFrame(np.random.default_rng(0).normal(0, 0.02, (40, 40)), index=names, columns=names)
+    r.loc["S0", "S1"] = r.loc["S1", "S0"] = 0.6       # strong mutual best partners
+    r.loc["S2", "S3"] = r.loc["S3", "S2"] = 0.6
+    ind = {s: s for s in names}
+    batch = {s: "b1" for s in names} | {"S1": "b2"}  # S0 / S1 across batches; S2 / S3 within one
+    pairs = {(d["sample_a"], d["sample_b"]) for d in expr.duplicates(r, ind, 8.0, 1000, batch)}
+    assert pairs == {("S0", "S1")}

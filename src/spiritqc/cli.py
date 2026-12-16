@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import __version__, dna, expr, pedigree, sex, simulate, verdict
+from . import __version__, dna, expr, pedigree, relate, sex, simulate, verdict
 
 SHEET_COLS = ["sample", "individual", "family", "father", "mother", "sex", "modality"]  # optional: batch, condition, ancestry
 
@@ -61,6 +61,10 @@ def cmd_dna(a):
     out["sex"].assign(source="dna").to_csv(f"{a.prefix}.dna_sex.tsv", sep="\t", index=False)
     if "ancestry" in out:
         out["ancestry"].to_csv(f"{a.prefix}.ancestry.tsv", sep="\t", index=False)
+
+
+def cmd_relate(a):
+    relate.read(a.tool, a.input).to_csv(a.out, sep="\t", index=False)
 
 
 def cmd_pedigree(a):
@@ -147,6 +151,12 @@ def main(argv=None):
     v.add_argument("--max-contamination", type=float, default=0.03, help="DNA contamination estimate above this: check")
     v.add_argument("--prefix", required=True)
     v.set_defaults(fn=cmd_verdict)
+
+    r = sub.add_parser("relate", help="one pair table (somalier-like columns) from any relatedness tool's output")
+    r.add_argument("--tool", required=True, choices=relate.TOOLS)
+    r.add_argument("--input", required=True)
+    r.add_argument("--out", required=True)
+    r.set_defaults(fn=cmd_relate)
 
     g = sub.add_parser("pedigree", help="curated PED file and a review of the recorded pedigree against the genetics")
     g.add_argument("--samplesheet", required=True)

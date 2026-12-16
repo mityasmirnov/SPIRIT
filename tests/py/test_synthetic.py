@@ -61,3 +61,34 @@ def test_verdict_with_contamination_only(tmp_path):
               "--prefix", str(tmp_path / "v")])
     v = pd.read_csv(tmp_path / "v.samples.tsv", sep="\t")
     assert v.status.tolist() == ["pass"] and v.identity.tolist() == ["NOT_TESTABLE"]
+
+
+def test_dna_sex_without_y_sites():
+    from spiritqc import dna
+    s = pd.DataFrame({"sample_id": ["M", "F"], "n_het": 400, "n_hom_ref": 400, "n_hom_alt": 200, "X_n": 100,
+                      "X_het": [2, 40], "Y_depth_mean": 0.0, "Y_n": 0, "depth_mean": 30.0})
+    assert dna.dna_sex(s).sex_predicted.tolist() == ["male", "female"]
+
+
+def test_excess_heterozygosity_is_not_relationship_evidence():
+    from spiritqc import dna
+    sheet = pd.DataFrame({"sample": [f"S{i}" for i in range(30)], "individual": [f"I{i}" for i in range(30)],
+                          "family": [f"F{i}" for i in range(30)], "father": "", "mother": "", "sex": "",
+                          "modality": "dna"})
+    samples = pd.DataFrame({"sample_id": sheet["sample"], "n_het": [3000 + 10 * i for i in range(29)] + [6000],
+                            "n_hom_ref": 5000, "n_hom_alt": 2000, "X_n": 100, "X_het": 40, "Y_depth_mean": 0.0,
+                            "Y_n": 0, "depth_mean": 0.0})
+    qc = dna.dna_sex(samples)
+    assert qc.excess_heterozygosity.tolist() == [False] * 29 + [True]
+    pairs = pd.DataFrame({"sample_a": "S29", "sample_b": [f"S{i}" for i in range(29)], "relatedness": 0.5,
+                          "ibs0": 0, "n": 5000})
+    assert dna.pair_calls(pairs, sheet, mixed={"S29"}).empty  # a mixture looks related to everyone: no conflicts
+
+
+def test_person_in_two_families():
+    from spiritqc import dna
+    sheet = pd.DataFrame({"sample": ["A", "B", "C"], "individual": ["A", "B", "C"], "family": ["F1|F2", "F2", "F3"],
+                          "father": "", "mother": "", "sex": "", "modality": "dna"})
+    pairs = pd.DataFrame({"sample_a": ["A", "A"], "sample_b": ["B", "C"], "relatedness": 0.5, "ibs0": 0, "n": 5000})
+    out = dna.pair_calls(pairs, sheet)
+    assert out.sample_b.tolist() == ["C"] and out.conflict.tolist() == [4]

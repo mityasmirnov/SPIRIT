@@ -32,6 +32,8 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
         sx = sex.loc[sex["sample"] == r.sample, "sex_predicted"]
         cont = sex.loc[sex["sample"] == r.sample].get("contamination", pd.Series(dtype=float)).dropna()
         fm = (freemix or {}).get(r.sample)
+        mix = sex.loc[sex["sample"] == r.sample].get("excess_heterozygosity", pd.Series(dtype=bool))
+        mixed = bool(len(mix)) and str(mix.iloc[0]) == "True"
         contaminated = (bool(len(cont)) and cont.iloc[0] > max_contamination) or (fm is not None and fm > max_contamination)
         rows.append({"sample": r.sample, "individual": r.individual, "modality": r.modality,
                      "identity": calls[0] if calls else "NOT_TESTABLE", "n_pairs": len(mine),
@@ -39,8 +41,9 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
                      "sex_by_modality": by_ind.get(r.individual, ""),
                      "contamination": cont.iloc[0] if len(cont) else None,
                      "freemix": fm,
+                     "excess_heterozygosity": mixed,
                      "conflicts": "; ".join(CONFLICTS[c] for c in cs), "status": "fail" if cs or "MISMATCH" in calls
-                     else "check" if "AMBIGUOUS" in calls or contaminated else "pass"})
+                     else "check" if "AMBIGUOUS" in calls or contaminated or mixed else "pass"})
     return pd.DataFrame(rows)
 
 

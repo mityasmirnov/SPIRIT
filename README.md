@@ -21,9 +21,9 @@ data enter an analysis.
 | RNA–protein | Is the proteome from the same individual as the RNA? | correlation of standardised expression; the recorded partner must stand out |
 | protein–protein | Are replicate proteomes from the same individual? | the same correlation test within the protein matrix |
 | Relatedness | Do the recorded families agree with the genetics? | somalier relatedness against the recorded parents and families |
-| Sex, per modality | Does the molecular sex of each file agree with the record and with the other modalities? | DNA: X heterozygosity and Y depth; RNA: XIST and chrY genes; protein: chrY proteins; then concordance across the files of one individual |
+| Sex, per modality | Does the molecular sex of each file agree with the record and with the other modalities? | DNA: X heterozygosity and Y depth; RNA: XIST and chrY genes; protein (optional, `--protein_sex`): proteins with Y-specific peptides (RPS4Y1, DDX3Y, EIF1AY); then concordance across the files of one individual |
 | Ancestry | Does the genetic ancestry agree with the record? | somalier ancestry on a labelled reference panel (optional) |
-| Contamination | Is a DNA sample a mixture of two individuals? | somalier contamination estimate (CHARR); VerifyBamID2 FREEMIX when an SVD reference is given (`--verifybamid_svd_prefix`) |
+| Contamination | Is a DNA sample a mixture of two individuals? | excess heterozygosity (robust z > 5; such a file looks related to everyone, so its pairs are not used as relationship evidence); somalier contamination estimate (CHARR); VerifyBamID2 FREEMIX when an SVD reference is given (`--verifybamid_svd_prefix`) |
 
 Every expected pair gets one call: **MATCH**, **AMBIGUOUS**, **MISMATCH** or **NOT TESTABLE** (too little shared
 signal). A missing modality is a coverage gap, not an error. When a pair is a MISMATCH, SPIRIT reports the best partner
@@ -47,7 +47,10 @@ pairs. Relatedness is about 1 for two files of one individual, about 0.5 for par
 for second-degree relatives and about 0 for unrelated individuals. SPIRIT calls a recorded same-individual pair MATCH at
 relatedness ≥ 0.8 and MISMATCH below 0.5; a pair of different individuals at ≥ 0.8 is a mix-up; recorded parents must
 fall between 0.35 and 0.8. RNA covers fewer sites than DNA; pairs with fewer than `--min_sites` shared informative sites
-are NOT TESTABLE. Sex comes from the X heterozygosity relative to the autosomes and, where depth exists, the Y depth.
+are NOT TESTABLE. Relatedness alone is inflated by population structure and consanguinity, so first-degree pairs are
+split by IBS0 (sites where the two are opposite homozygotes) relative to unrelated pairs of the same cohort: about 0
+for parent and child, about a quarter for full siblings, about half for second-degree relatives. Sex comes from the X
+heterozygosity relative to the autosomes and, where Y sites were measured with depth, the Y depth.
 It is computed for DNA and array files only, because RNA shows skewed X inactivation.
 
 ### How the expression checks work
@@ -56,8 +59,9 @@ Both matrices are log-transformed where needed, standardised per gene (median an
 `batch` column of the sample sheet). Every sample of one matrix is correlated with every sample of the other over the
 shared genes. For a sample, the correlation with its recorded partner is turned into a robust z-score against its
 correlations with all other samples. MATCH needs the best partner to be the recorded individual and z ≥ 4; MISMATCH is
-z < 2. Removing principal components is available (`--expr_pcs`) but off by default, because replicate files of one
-individual form strong components themselves and the removal can erase the signal a replicate check needs. Sex from
+z < 2. Each sample's median is removed first (depth, loading), and after batch centring up to 20 principal
+components are removed (min(20, samples / 40); none in studies under 40 samples, where a component can be the replicates
+themselves). Files are compared only within one `condition` (tissue, treatment) when the sheet gives it. Sex from
 expression uses the chrY genes and XIST (RNA) or the chrY proteins (protein), split into two groups; a cohort of one
 sex gives "unknown" rather than a forced split.
 

@@ -100,7 +100,9 @@ workflow SPIRIT {
           matrices[a][0], matrices[b][0] ]
     })
     SPIRITQC_EXPR_MATCH(ch_match_in, ch_sheet)
-    def ch_sex_in = channel.fromList(matrices.collect { m, v -> [ [ id: "${m}_sex", modality: m, log: v[1] ], v[0] ] })
+    // protein sex is opt-in: on raw TMT intensities it was not reliable (see docs/DESIGN.md)
+    def ch_sex_in = channel.fromList(matrices.findAll { m, v -> m != 'protein' || params.protein_sex }
+        .collect { m, v -> [ [ id: "${m}_sex", modality: m, log: v[1] ], v[0] ] })
     SPIRITQC_EXPR_SEX(ch_sex_in, ch_sheet)
     ch_pairs = ch_pairs.mix(SPIRITQC_EXPR_MATCH.out.pairs.map { _meta, f -> f })
     ch_sex = ch_sex.mix(SPIRITQC_EXPR_SEX.out.sex.map { _meta, f -> f })

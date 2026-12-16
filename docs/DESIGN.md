@@ -62,3 +62,22 @@ Conflicts are reported in seven classes:
 
 DNA–protein cis-effect model; RNA genotype concordance at DNA-called sites; NGSCheckMate / Picard fingerprints as
 alternatives; public proteomics cohorts as an external matching test.
+
+## Lessons from the first parity run on a real cohort (2026-12-16)
+
+Aggregate findings that changed the defaults:
+
+- **Expression matching needs hidden-factor removal in real cohorts.** With batch centring only, few RNA–protein pairs
+  stood out; removing 20 principal components brought agreement with the established check to 520 of 550 pairs. The
+  default is now min(20, samples / 40): none in small studies, where a component can be the replicates themselves.
+- **Compare expression only within one condition.** A third of "replicate" proteomes were the same person in another
+  treatment or tissue; the optional `condition` column restricts pairs.
+- **Relatedness alone over-calls relatives** in a structured, partly consanguineous cohort, and genotype matrices that
+  mix read-based calls with VCF-only calls (missing = reference) are not usable for kinship. First-degree pairs are now
+  split by IBS0 relative to the cohort's unrelated pairs.
+- **One mixed DNA sample looks related to everyone.** Files with excess heterozygosity (robust z > 5) are flagged and
+  their pairs are not used as relationship evidence.
+- **Sex:** DNA (X heterozygosity) and RNA (XIST, chrY genes) agreed with the established calls wherever both called.
+  Protein sex from raw TMT intensities was not reliable (KDM5D, USP9Y and UTY protein groups carry X-paralogue
+  peptides; even with Y-specific markers a third of recorded males were called female), so it is opt-in.
+- **somalier uses at most 65,535 sites**; a larger sites file is truncated in order, which can drop chrX entirely.

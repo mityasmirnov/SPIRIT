@@ -78,7 +78,7 @@ def somalier_tables(st: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     smp = pd.DataFrame({"#family_id": sh.family, "sample_id": sh["sample"], "depth_mean": 30.0, "n_het": 4000,
                         "n_hom_ref": 8000, "n_hom_alt": 3000,
                         "X_n": 300, "X_het": [10 if st["sex"][i] == "male" else 100 for i in sh.individual],
-                        "Y_depth_mean": [15.0 if st["sex"][i] == "male" else 0.2 for i in sh.individual]})
+                        "Y_depth_mean": [15.0 if st["sex"][i] == "male" else 0.2 for i in sh.individual], "Y_n": 60})
     return pd.DataFrame(rows), smp
 
 

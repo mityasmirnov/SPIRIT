@@ -16,6 +16,11 @@ Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co
   z-score; sex from RNA (chrY genes, XIST) and protein (chrY proteins).
 - Verdict per data file and per pair; MultiQC tables.
 - Optional VerifyBamID2 contamination estimate (FREEMIX) beside somalier's CHARR; test on public nf-core data.
+- Changes from the first parity run on a real cohort: expression matching removes min(20, samples / 40) principal
+  components and each sample's median; optional `condition` column; first-degree pairs split by IBS0; excess
+  heterozygosity flag (possible mixture) whose pairs give no relationship evidence; DNA sex thresholds and Y-depth rule
+  fixed; sex calls by a two-component mixture with a one-sex guard; protein sex opt-in (`--protein_sex`) with
+  Y-specific markers; several families per person (`|`); numeric ids accepted in the sample sheet.
 - Python package `spiritqc` with its container and conda environment; synthetic test study (`-profile test`).
 
 ### `Fixed`

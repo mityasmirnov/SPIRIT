@@ -92,8 +92,8 @@
             ],
             [
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
-                "multiqc_spirit_pair_checks.txt:md5,3963b39f015069d4050b9060d7b73e8a",
-                "multiqc_spirit_sample_verdict.txt:md5,4a79b54c0c48bc722bd092ee2d6f4a12",
+                "multiqc_spirit_pair_checks.txt:md5,e01fdf2a3c304354e19e183577c8a4f8",
+                "multiqc_spirit_sample_verdict.txt:md5,5aef23fd0117a7c41bba6dcb6083b795",
                 "DNA_SYN00.somalier:md5,3e097454b4139b87d56426696cf07f58",
                 "DNA_SYN01.somalier:md5,7d4262366ae0feeb90e4500a71309356",
                 "DNA_SYN02.somalier:md5,632e69af928256a018a96571c9859b03",
@@ -120,20 +120,20 @@
                 "DNA_SYN23.somalier:md5,4473677bc1459980ad3fe05e4c0d2408",
                 "spirit.pairs.tsv:md5,067c8af0d3a2d06688c14fe57c59aa4d",
                 "spirit.samples.tsv:md5,42d0ae67e71fbd04aeab1c26242a11ea",
-                "protein_protein.expr_pairs.tsv:md5,a0a6f7e13984bb12a36beeb9a675b1c0",
-                "protein_sex.expr_sex.tsv:md5,28a27759c2d1791bbc2d4704b7bab933",
-                "rna_protein.expr_pairs.tsv:md5,d12657c1740edb23f5278678c4a9101f",
+                "protein_protein.expr_pairs.tsv:md5,5bf27114a8b2d61ffc0bb58d3982d0b8",
+                "protein_sex.expr_sex.tsv:md5,647ada8c6474e16aa0798d52f137bcec",
+                "rna_protein.expr_pairs.tsv:md5,f6677f35ff847ffb94de87b12f0370f9",
                 "rna_rna.expr_pairs.tsv:md5,21a31f710a0b26051477fe57feb21678",
-                "rna_sex.expr_sex.tsv:md5,435cd91013795623d01f61d3daa67ac5",
-                "spirit.dna_pairs.tsv:md5,40914f54b85c93d3320d05a1b3efc3fc",
-                "spirit.dna_sex.tsv:md5,df9adea1477145b35281cf5c677510d0",
-                "spirit.pairs.tsv:md5,6cb8c4676564e475149a141d9cd74848",
-                "spirit.pairs_mqc.tsv:md5,dc43bbea2c3ec9ce2f9d219b64fa4b2a",
-                "spirit.samples.tsv:md5,002450f804148e337fc8a5e722a343a0",
-                "spirit.samples_mqc.tsv:md5,47a7cbb5eb21f25b9abd397f71ede527"
+                "rna_sex.expr_sex.tsv:md5,3b7f0aae3702041093a58173d68dc6d1",
+                "spirit.dna_pairs.tsv:md5,d3ffc68b2aa6f9ad94332c3452b31c99",
+                "spirit.dna_sex.tsv:md5,b0c2a1cf1a94098c5c6e90f50297d4a4",
+                "spirit.pairs.tsv:md5,020d1aeb9e1bcce1afb14037a655470f",
+                "spirit.pairs_mqc.tsv:md5,80e402996d22c7102fdebee263c8a26d",
+                "spirit.samples.tsv:md5,08295c251a83924e21f367ebe8d02278",
+                "spirit.samples_mqc.tsv:md5,da2481103a2b4c0d064381b309db6449"
             ]
         ],
-        "timestamp": "2026-12-16T10:03:33.689156861",
+        "timestamp": "2026-12-16T11:14:50.107593312",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

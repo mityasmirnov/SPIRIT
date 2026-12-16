@@ -9,7 +9,7 @@ import pandas as pd
 
 from . import __version__, dna, expr, sex, simulate, verdict
 
-SHEET_COLS = ["sample", "individual", "family", "father", "mother", "sex", "modality"]  # optional: batch, ancestry
+SHEET_COLS = ["sample", "individual", "family", "father", "mother", "sex", "modality"]  # optional: batch, condition, ancestry
 
 
 def read_sheet(path: str) -> pd.DataFrame:
@@ -22,9 +22,12 @@ def read_sheet(path: str) -> pd.DataFrame:
 
 
 def expected_pairs(sheet: pd.DataFrame, mod_a: str, mod_b: str) -> pd.DataFrame:
-    """All pairs of files of the same individual between two modalities (within one modality: unordered pairs)."""
+    """All pairs of files of the same individual between two modalities (within one modality: unordered pairs).
+    With a `condition` column (tissue, treatment), only files of the same condition are compared: expression of one
+    person differs legitimately between conditions."""
     rows = []
-    for _, g in sheet.groupby("individual"):
+    keys = ["individual", "condition"] if "condition" in sheet else ["individual"]
+    for _, g in sheet.groupby(keys):
         a, b = g[g.modality == mod_a]["sample"], g[g.modality == mod_b]["sample"]
         it = itertools.combinations(a, 2) if mod_a == mod_b else itertools.product(a, b)
         rows += list(it)
@@ -44,7 +47,8 @@ def cmd_expr_match(a):
 
 def cmd_expr_sex(a):
     sheet = read_sheet(a.samplesheet)
-    res = sex.call(sex.score(expr.read_matrix(a.matrix), a.log))
+    markers = sex.CHRY_PROTEIN if a.modality == "protein" else sex.CHRY
+    res = sex.call(sex.score(expr.read_matrix(a.matrix), a.log, markers))
     dna.sex_conflicts(res, sheet).assign(source=a.modality).to_csv(a.out, sep="\t", index=False)
 
 
@@ -94,7 +98,7 @@ def main(argv=None):
     e.add_argument("--modality-b", required=True)
     e.add_argument("--log-a", action="store_true", help="log2(x+1) matrix A first (raw counts)")
     e.add_argument("--log-b", action="store_true")
-    e.add_argument("--pcs", type=int, default=0, help="principal components to remove (default 0; batches from the sheet are centred)")
+    e.add_argument("--pcs", type=int, default=None, help="principal components to remove after batch centring (default: min(20, samples / 40))")
     e.add_argument("--min-features", type=int, default=200)
     e.add_argument("--t-match", type=float, default=4.0)
     e.add_argument("--t-mismatch", type=float, default=2.0)

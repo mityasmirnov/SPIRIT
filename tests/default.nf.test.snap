@@ -2,6 +2,15 @@
     "-profile test": {
         "content": [
             {
+                "BCFTOOLS_VIEW_AUTOSOMES": {
+                    "bcftools": 1.25
+                },
+                "BCFTOOLS_VIEW_SITES": {
+                    "bcftools": 1.25
+                },
+                "PLINK2_KING": {
+                    "plink2": "2.0.0-a.7.13"
+                },
                 "SOMALIER_EXTRACT": {
                     "somalier": "0.3.6"
                 },
@@ -9,25 +18,33 @@
                     "somalier": "0.3.6"
                 },
                 "SPIRITQC_DNA": {
-                    "spiritqc": "0.1.0"
+                    "spiritqc": "0.2.0.dev0"
                 },
                 "SPIRITQC_EXPR_MATCH": {
-                    "spiritqc": "0.1.0"
+                    "spiritqc": "0.2.0.dev0"
                 },
                 "SPIRITQC_EXPR_SEX": {
-                    "spiritqc": "0.1.0"
+                    "spiritqc": "0.2.0.dev0"
                 },
                 "SPIRITQC_PEDIGREE": {
-                    "spiritqc": "0.1.0"
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_RELATE": {
+                    "spiritqc": "0.2.0.dev0"
                 },
                 "SPIRITQC_VERDICT": {
-                    "spiritqc": "0.1.0"
+                    "spiritqc": "0.2.0.dev0"
                 },
                 "Workflow": {
-                    "mityasmirnov/spirit": "v0.1.0"
+                    "mityasmirnov/spirit": "v0.2.0dev"
                 }
             },
             [
+                "bcftools",
+                "bcftools/dna.sites.vcf.gz",
+                "bcftools/dna.sites.vcf.gz.tbi",
+                "bcftools/matrix.autosomes.vcf.gz",
+                "bcftools/matrix.autosomes.vcf.gz.tbi",
                 "multiqc",
                 "multiqc/multiqc_data",
                 "multiqc/multiqc_data/llms-full.txt",
@@ -56,6 +73,8 @@
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
                 "pipeline_info/spirit_software_mqc_versions.yml",
+                "plink2",
+                "plink2/matrix.kin0.zst",
                 "somalier",
                 "somalier/DNA_SYN00.somalier",
                 "somalier/DNA_SYN01.somalier",
@@ -97,12 +116,13 @@
                 "spiritqc/spirit.ped",
                 "spiritqc/spirit.pedigree_review.tsv",
                 "spiritqc/spirit.pedigree_review_mqc.tsv",
+                "spiritqc/spirit.plink2_king.pairs.tsv",
                 "spiritqc/spirit.samples.tsv",
                 "spiritqc/spirit.samples_mqc.tsv"
             ],
             [
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
-                "multiqc_spirit_pair_checks.txt:md5,7cd8ac2b071c9c48d315b186086952b5",
+                "multiqc_spirit_pair_checks.txt:md5,b784e79612d903b1932b74bc7d8c1e54",
                 "multiqc_spirit_pedigree_review.txt:md5,bf198b973c5308b5e0a8358c2fe6eb14",
                 "multiqc_spirit_sample_verdict.txt:md5,c4d340070f967a99b1ee13d0a788a924",
                 "DNA_SYN00.somalier:md5,3e097454b4139b87d56426696cf07f58",
@@ -136,18 +156,19 @@
                 "rna_protein.expr_pairs.tsv:md5,6c2470279d2544bf1d9ae3d1bf771f51",
                 "rna_rna.expr_pairs.tsv:md5,37ba446891b3e43e2eaf9f5ceb8a8f24",
                 "rna_sex.expr_sex.tsv:md5,624b60c4827d09c8449eac92b2f0af2e",
-                "spirit.dna_pairs.tsv:md5,649721ec30af726ebe00262d5749917d",
+                "spirit.dna_pairs.tsv:md5,7b73bdbb22cb9a313fcdbc9054b35b51",
                 "spirit.dna_sex.tsv:md5,19cd62d3a039aad18ac8e4b77e3b6be2",
-                "spirit.pairs.tsv:md5,45324c2639a4ea18376c1cd0fae5d619",
-                "spirit.pairs_mqc.tsv:md5,eb9b563d5059700bc0d084fc6c0e8997",
+                "spirit.pairs.tsv:md5,5c1786be8e8954c6fa91aa87476ecc79",
+                "spirit.pairs_mqc.tsv:md5,8e72cf6c7c7baa565996b20a950a4bd7",
                 "spirit.ped:md5,78abcb1390dcac96035029a7877b9ff7",
                 "spirit.pedigree_review.tsv:md5,788175fa30ca066ff041e32f2b4da89f",
                 "spirit.pedigree_review_mqc.tsv:md5,ad289af335cc2c874cd914f2a074c21e",
+                "spirit.plink2_king.pairs.tsv:md5,eca7fd278dc909b069a19188d602855a",
                 "spirit.samples.tsv:md5,ef85f7dc558e5b77cf92d76103b55b1e",
                 "spirit.samples_mqc.tsv:md5,600bd051a6c9f56c9106a06c765df48a"
             ]
         ],
-        "timestamp": "2026-12-16T17:31:40.121294623",
+        "timestamp": "2026-12-16T18:24:19.804197846",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

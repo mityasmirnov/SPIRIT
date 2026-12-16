@@ -1,0 +1,146 @@
+{
+    "akt, plink --genome and peddy agree with the default": {
+        "content": [
+            {
+                "AKT_KIN": {
+                    "akt": "0.3.3"
+                },
+                "BCFTOOLS_VIEW_AUTOSOMES": {
+                    "bcftools": 1.25
+                },
+                "BCFTOOLS_VIEW_SITES": {
+                    "bcftools": 1.25
+                },
+                "SOMALIER_EXTRACT": {
+                    "somalier": "0.3.6"
+                },
+                "SOMALIER_RELATE": {
+                    "somalier": "0.3.6"
+                },
+                "SPIRITQC_DNA": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_EXPR_MATCH": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_EXPR_SEX": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_PEDIGREE": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_RELATE": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_VERDICT": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "Workflow": {
+                    "mityasmirnov/spirit": "v0.2.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-12-16T18:57:50.083976873",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "plink --genome": {
+        "content": [
+            {
+                "BCFTOOLS_VIEW_AUTOSOMES": {
+                    "bcftools": 1.25
+                },
+                "BCFTOOLS_VIEW_SITES": {
+                    "bcftools": 1.25
+                },
+                "PLINK_GENOME": {
+                    "plink": "1.90b6.21"
+                },
+                "PLINK_VCF": {
+                    "plink": "1.90b6.21"
+                },
+                "SOMALIER_EXTRACT": {
+                    "somalier": "0.3.6"
+                },
+                "SOMALIER_RELATE": {
+                    "somalier": "0.3.6"
+                },
+                "SPIRITQC_DNA": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_EXPR_MATCH": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_EXPR_SEX": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_PEDIGREE": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_RELATE": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_VERDICT": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "Workflow": {
+                    "mityasmirnov/spirit": "v0.2.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-12-16T18:59:19.513065312",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    },
+    "peddy": {
+        "content": [
+            {
+                "BCFTOOLS_VIEW_AUTOSOMES": {
+                    "bcftools": 1.25
+                },
+                "BCFTOOLS_VIEW_SITES": {
+                    "bcftools": 1.25
+                },
+                "PEDDY": {
+                    "peddy": "0.4.8"
+                },
+                "SOMALIER_EXTRACT": {
+                    "somalier": "0.3.6"
+                },
+                "SOMALIER_RELATE": {
+                    "somalier": "0.3.6"
+                },
+                "SPIRITQC_DNA": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_EXPR_MATCH": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_EXPR_SEX": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_PEDIGREE": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_RELATE": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_VERDICT": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "Workflow": {
+                    "mityasmirnov/spirit": "v0.2.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-12-16T19:00:55.501350389",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

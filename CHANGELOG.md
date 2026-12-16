@@ -3,6 +3,14 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v0.2.0dev - [unreleased]
+
+### `Added`
+
+- Selectable relatedness tool (`--relatedness_tool`): KING-robust in plink2 (default), akt kin, plink 1.9 `--genome`,
+  peddy or somalier; `spiritqc relate` reads each tool's output into one pair table, so the same IBS0 rules type the
+  relationships; alignments are genotyped at the common sites with bcftools; nf-test per tool.
+
 ## v0.1.0 - [2026-12-16]
 
 Initial release of mityasmirnov/spirit, created with the [nf-core](https://nf-co.re/) template.

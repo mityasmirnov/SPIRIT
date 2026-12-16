@@ -5,9 +5,44 @@
         "https://github.com/nf-core/modules.git": {
             "modules": {
                 "nf-core": {
+                    "bcftools/merge": {
+                        "branch": "master",
+                        "git_sha": "b489eb2587cb508cc9eef65c53f04f7419b5f6d9",
+                        "installed_by": ["modules"]
+                    },
+                    "bcftools/mpileup": {
+                        "branch": "master",
+                        "git_sha": "bb4d52d453094f75045bf753c4a48850dee8153a",
+                        "installed_by": ["modules"]
+                    },
+                    "bcftools/view": {
+                        "branch": "master",
+                        "git_sha": "b489eb2587cb508cc9eef65c53f04f7419b5f6d9",
+                        "installed_by": ["modules"]
+                    },
                     "multiqc": {
                         "branch": "master",
                         "git_sha": "98403d15b0e50edae1f3fec5eae5e24982f1fade",
+                        "installed_by": ["modules"]
+                    },
+                    "peddy": {
+                        "branch": "master",
+                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+                        "installed_by": ["modules"]
+                    },
+                    "plink/genome": {
+                        "branch": "master",
+                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+                        "installed_by": ["modules"]
+                    },
+                    "plink/vcf": {
+                        "branch": "master",
+                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+                        "installed_by": ["modules"]
+                    },
+                    "plink2/makebed": {
+                        "branch": "master",
+                        "git_sha": "f505e501f8e58346c85940e35c9288f3eb591b03",
                         "installed_by": ["modules"]
                     },
                     "somalier/ancestry": {

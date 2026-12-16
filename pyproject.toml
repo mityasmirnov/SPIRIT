@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spiritqc"
-version = "0.1.0"
+version = "0.2.0.dev0"
 description = "SPIRIT: sample identity, sex, relatedness and integrity checks across DNA, RNA and protein data."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Dmitrii Smirnov"}]
 requires-python = ">=3.10"
-dependencies = ["numpy", "pandas>=2", "pyarrow"]
+dependencies = ["numpy", "pandas>=2", "pyarrow", "zstandard"]
 
 [project.optional-dependencies]
 test = ["pytest"]

@@ -37,6 +37,7 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
     conf = pd.concat(conf).dropna()
     # a karyotype pattern (XXY-like, X0-like) explains the sex disagreements of that individual: they become one check
     kar = karyotype.flag(sex, sheet)
+    kar_of = {r.individual: f"{r.karyotype} ({r.confidence} confidence)" for r in kar.itertuples()}
     if len(kar):
         ks = sheet.loc[sheet.individual.isin(kar.individual), "sample"]
         conf = conf[~(conf["sample"].isin(ks) & conf.conflict.isin([5, 7, 9]))]
@@ -61,6 +62,7 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
                      "identity": calls[0] if calls else "NOT_TESTABLE", "n_pairs": len(mine),
                      "sex_recorded": r.sex or "", "sex_predicted": sx.iloc[0] if len(sx) else "",
                      "sex_by_modality": by_ind.get(r.individual, ""),
+                     "karyotype_pattern": kar_of.get(r.individual, ""),
                      "contamination": cont.iloc[0] if len(cont) else None,
                      "freemix": fm,
                      "excess_heterozygosity": mixed,

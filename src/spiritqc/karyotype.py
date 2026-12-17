@@ -39,17 +39,21 @@ def _votes(r: pd.Series) -> dict[str, int]:
 
 def flag(sex: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
     """sex: the per-file sex tables of all modalities (sample, x_het_ratio, y_depth_ratio, xist_high, y_high where present).
-    Returns one row per flagged individual: individual, karyotype, evidence."""
+    Returns one row per flagged individual: individual, karyotype, confidence, evidence. Confidence is "high" when the Y comes from a DNA
+    file or from two or more files, otherwise "low": a Y signal in a single RNA file can also come from a mixed (contaminated) RNA."""
     m = sex.merge(sheet[["sample", "individual", "modality"]], on="sample", how="inner")
     rows = []
     for ind, g in m.groupby("individual"):
         tot = {"x2": 0, "x1": 0, "y1": 0, "y0": 0}
-        files = set()
+        files, y_files, y_dna = set(), set(), False
         for _, r in g.iterrows():
             for k, n in _votes(r).items():
                 tot[k] += n
                 if n:
                     files.add(r["sample"])
+                if n and k == "y1":
+                    y_files.add(r["sample"])
+                    y_dna = y_dna or r.get("modality") in ("dna", "array")
         if len(files) < 2:
             continue
         if tot["x2"] and tot["y1"] and not tot["x1"] and not tot["y0"]:
@@ -58,5 +62,6 @@ def flag(sex: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
             k = "X0-like"
         else:
             continue
-        rows.append({"individual": ind, "karyotype": k, "evidence": f"two-X votes {tot['x2']}, one-X {tot['x1']}, Y present {tot['y1']}, Y absent {tot['y0']}"})
-    return pd.DataFrame(rows, columns=["individual", "karyotype", "evidence"])
+        conf = "high" if (k != "XXY-like" or y_dna or len(y_files) >= 2) else "low"
+        rows.append({"individual": ind, "karyotype": k, "confidence": conf, "evidence": f"two-X votes {tot['x2']}, one-X {tot['x1']}, Y present {tot['y1']}, Y absent {tot['y0']}"})
+    return pd.DataFrame(rows, columns=["individual", "karyotype", "confidence", "evidence"])

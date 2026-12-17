@@ -3,7 +3,7 @@ process SPIRITQC_EXPR_SEX {
     label 'process_single'
 
     conda "${moduleDir}/environment.yml"
-    container "ghcr.io/mityasmirnov/spiritqc:0.1.1dev"
+    container "ghcr.io/mityasmirnov/spiritqc:0.1.1dev-c818d6c"
 
     input:
     tuple val(meta), path(matrix)

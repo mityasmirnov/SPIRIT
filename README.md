@@ -210,7 +210,23 @@ No patient or study data are part of this repository.
 
 ## Citation
 
-Please cite SPIRIT with the metadata in [CITATION.cff](CITATION.cff) (GitHub shows "Cite this repository").
+Please cite SPIRIT with the metadata in [CITATION.cff](CITATION.cff) (GitHub shows "Cite this repository"), or copy:
+
+> Smirnov D. SPIRIT: Sample Pairing, Identity, Relatedness and Integrity Testing (version 0.1.0) [software]. 2026.
+> https://github.com/mityasmirnov/SPIRIT
+
+```bibtex
+@software{smirnov_spirit_2026,
+  author  = {Smirnov, Dmitrii},
+  title   = {{SPIRIT}: Sample Pairing, Identity, Relatedness and Integrity Testing},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/mityasmirnov/SPIRIT},
+  license = {MIT}
+}
+```
+
+Use the version you ran (`spiritqc --version`, or the release tag). A persistent identifier (DOI) will be added with the first complete release.
 
 ### References
 

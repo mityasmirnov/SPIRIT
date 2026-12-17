@@ -77,3 +77,13 @@ def test_call_with_min_proteins(tmp_path):
     calls = dnaprot.call(O, ann, P.proteomes, str(tmp_path / "model"), min_proteins=7000)
     assert calls.testable.all() and len(calls) == 20
     assert not dnaprot.call(O, ann, P.proteomes, str(tmp_path / "model"), min_proteins=9000).testable.any()
+
+
+def test_run_twice_is_identical(tmp_path):
+    """Deterministic by design: the same prepared directory gives the same pair scores, model and calls."""
+    P, st = prepared(tmp_path)
+    S1 = dnaprot.cv_pairs(P, seeds=(46,), log=lambda *a: None)
+    S2 = dnaprot.cv_pairs(dnaprot.Prepared(str(tmp_path / "prep")), seeds=(46,), log=lambda *a: None)
+    pd.testing.assert_frame_equal(S1, S2)
+    s1, s2 = dnaprot.fit(P, S1, str(tmp_path / "m1")), dnaprot.fit(P, S2, str(tmp_path / "m2"))
+    assert s1 == s2

@@ -60,6 +60,26 @@ fast, robust to population structure), `akt` (KING-robust), `plink_genome` (plin
 It needs `--somalier_sites` (the common SNPs, used for every tool). Alignments are genotyped at these sites and merged
 with the VCFs into one matrix. A very small site set can make peddy's own checks fail; use the others for tiny inputs.
 
+## DNA-protein identity
+
+Genotypes predict protein levels at a few thousand loci (cis effects) and rare loss alleles lower their own protein, so a
+DNA file can be tested against every proteome. The model is fitted on **your own** matched DNA-proteome pairs and is
+not shipped. Five steps with `spiritqc` (CPU only):
+
+1. `dnaprot-prepare --vcf ... --gene-z ... --site-gene ... --persons ... --proteomes ... --out prepared/` writes
+   the genotype matrix (int8), protein (and optional peptide) z-scores, rare loss alleles and the person table.
+2. `dnaprot-cv --prepared prepared/ --out cv/` cross-validates (5 folds grouped by DNA person, three seeds), writes
+   the per-route table, the held-out three-way check and the thresholds (`T_match` = 99.9th percentile of
+   different-person scores, `T_mismatch` = 1st percentile of same-person scores, margin 2 to the best other proteome;
+   raised to the 99.99th percentile if a held-out wrong label is called MATCH in more than 0.5 %).
+3. `dnaprot-fit --prepared prepared/ --cv cv/pair_scores.parquet --thresholds cv/thresholds.json --out model/`.
+4. `dnaprot-score --prepared prepared/ --model model/ --samplesheet samplesheet.csv --out scores.parquet` calls every
+   recorded pair (the dna and protein rows of one individual): MATCH, MISMATCH, AMBIGUOUS, or NOT_TESTABLE (fewer than
+   50 informative loci or a proteome that failed QC). `spiritqc simulate --dnaprot` writes a small synthetic study.
+5. In the pipeline: `--dnaprot_prepared prepared/ --dnaprot_model model/`. A MISMATCH is conflict class 10 (status
+   `fail` for both files); AMBIGUOUS is not a check, because a DNA-protein score confirms only part of
+   the correct pairs.
+
 ## Contamination
 
 somalier always reports a contamination estimate (CHARR) for DNA files. For VerifyBamID2 as well, give

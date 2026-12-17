@@ -38,6 +38,9 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
     for r in sheet.itertuples():
         mine = long[long["sample"] == r.sample]
         calls = sorted(mine.call, key=ORDER.get)
+        # a DNA-protein score confirms only part of the correct pairs: AMBIGUOUS there is no reason for a check
+        weak = mine.get("pair_type", pd.Series("", index=mine.index)).eq("DNA-PROTEIN") & mine.call.eq("AMBIGUOUS")
+        status_calls = set(mine.loc[~weak, "call"])
         # MISMATCH rows of a duplicate pair (class 8) are checks; recorded-pair MISMATCHes fail
         own_calls = set(mine.loc[mine.conflict.ne(8) | mine.conflict.isna(), "call"])
         cs = sorted({int(c) for c in conf.loc[conf["sample"] == r.sample, "conflict"]})
@@ -56,7 +59,7 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
                      "excess_heterozygosity": mixed,
                      "conflicts": "; ".join(CONFLICTS[c] for c in cs),
                      "status": "fail" if set(cs) - CHECK_ONLY or "MISMATCH" in own_calls
-                     else "check" if set(cs) & CHECK_ONLY or "AMBIGUOUS" in calls or contaminated or mixed else "pass"})
+                     else "check" if set(cs) & CHECK_ONLY or "AMBIGUOUS" in status_calls or contaminated or mixed else "pass"})
     return pd.DataFrame(rows)
 
 

@@ -18,6 +18,7 @@ CONFLICTS = {
     7: "molecular sex differs between modalities",
     8: "possible duplicate expression profile (check)",
     9: "protein sex differs (low reliability)",
+    10: "DNA and proteome do not match (genotype against protein effects)",
 }
 SAME, FIRST = 0.8, 0.35  # relatedness: identical ~1, first-degree ~0.5, second-degree ~0.25
 

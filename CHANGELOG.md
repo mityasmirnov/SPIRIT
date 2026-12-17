@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Selectable relatedness tool (`--relatedness_tool`): KING-robust in plink2 (default), akt kin, plink 1.9 `--genome`,
   peddy or somalier; `spiritqc relate` reads each tool's output into one pair table, so the same IBS0 rules type the
   relationships; alignments are genotyped at the common sites with bcftools; nf-test per tool.
+- DNA-protein identity (`spiritqc dnaprot-prepare / -cv / -fit / -score`, pipeline options `--dnaprot_prepared` and
+  `--dnaprot_model`): cis gene- and peptide-level effects plus rare loss alleles, a second-level logistic model on
+  person-grouped cross-validation, thresholds from different-person and same-person pairs, three-way call with a margin
+  (conflict class 10); CPU only; nf-test on a synthetic study with a planted label swap.
 
 ## v0.1.0 - [2026-12-16]
 

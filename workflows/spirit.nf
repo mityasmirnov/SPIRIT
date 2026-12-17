@@ -14,6 +14,7 @@ include { SPIRITQC_DNA           } from '../modules/local/spiritqc/dna/main'
 include { SPIRITQC_VERDICT       } from '../modules/local/spiritqc/verdict/main'
 include { SPIRITQC_PEDIGREE      } from '../modules/local/spiritqc/pedigree/main'
 include { SPIRITQC_RELATE        } from '../modules/local/spiritqc/relate/main'
+include { SPIRITQC_DNAPROT       } from '../modules/local/spiritqc/dnaprot/main'
 include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_SITES     } from '../modules/nf-core/bcftools/view/main'
 include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_AUTOSOMES } from '../modules/nf-core/bcftools/view/main'
 include { BCFTOOLS_MPILEUP       } from '../modules/nf-core/bcftools/mpileup/main'
@@ -183,6 +184,17 @@ workflow SPIRIT {
     SPIRITQC_EXPR_SEX(ch_sex_in, ch_sheet)
     ch_pairs = ch_pairs.mix(SPIRITQC_EXPR_MATCH.out.pairs.map { _meta, f -> f })
     ch_sex = ch_sex.mix(SPIRITQC_EXPR_SEX.out.sex.map { _meta, f -> f })
+
+    //
+    // DNA-protein identity (optional): genotype against protein effects, with a model fitted by `spiritqc dnaprot-fit`
+    //
+    if (params.dnaprot_prepared && params.dnaprot_model) {
+        SPIRITQC_DNAPROT(
+            channel.value([ [ id: 'dnaprot' ], file(params.dnaprot_prepared, checkIfExists: true), file(params.dnaprot_model, checkIfExists: true) ]),
+            ch_sheet
+        )
+        ch_pairs = ch_pairs.mix(SPIRITQC_DNAPROT.out.pairs.map { _meta, f -> f })
+    }
 
     //
     // Pedigree curation: curated PED file and the review of the recorded pedigree against the genetics

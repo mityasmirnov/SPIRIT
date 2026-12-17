@@ -1,0 +1,68 @@
+"""DNA-protein identity on a synthetic study: the own proteome is found, a swapped label is not called MATCH."""
+import gzip
+
+import numpy as np
+import pandas as pd
+
+from spiritqc import dnaprot, simulate
+
+
+def prepared(tmp_path):
+    st = simulate.dnaprot_study()
+    dnaprot.prepare(str(tmp_path / "prep"), **st)
+    return dnaprot.Prepared(str(tmp_path / "prep")), st
+
+
+def test_cv_finds_the_own_proteome(tmp_path):
+    P, _ = prepared(tmp_path)
+    S = dnaprot.cv_pairs(P, seeds=(46,), log=lambda *a: None)
+    assert set(S.columns) >= {"A_gene_llr", "A_gene_n", "B_lof_negz_hom", "same", "same_plex", "fold"}
+    tab, auc = dnaprot.per_person(S)
+    assert auc > 0.95 and tab.top1_plex.mean() > 0.85, (auc, tab.top1_plex.mean())
+    assert dnaprot.route_table(S).loc["A_gene", "auc"] > 0.95
+
+
+def test_swapped_label_is_not_called_match(tmp_path):
+    P, st = prepared(tmp_path)
+    S = dnaprot.cv_pairs(P, seeds=(46, 47), log=lambda *a: None)
+    spec = dnaprot.fit(P, S, str(tmp_path / "model"))
+    O = dnaprot.score(P, str(tmp_path / "model"), P.samples, list(st["proteomes"].proteome), log=lambda *a: None)
+    ann = pd.DataFrame({"dna_sample": P.samples, "proteome": list(st["proteomes"].proteome)})
+    ann.loc[5, "proteome"] = "P009"  # D005 is recorded with the proteome of another person
+    calls = dnaprot.call(O, ann, st["proteomes"], str(tmp_path / "model")).set_index("dna_sample")
+    assert calls.at["D005", "call"] != "MATCH"
+    others = calls.drop(index="D005")
+    assert (others.call == "MATCH").mean() > 0.5
+
+
+def test_decide():
+    c = dnaprot.decide([3, 3, -4, 0], [0, 2.5, 3, 5], [True, True, True, False], 1.8, -2.6, 2.0)
+    assert list(c) == ["MATCH", "AMBIGUOUS", "MISMATCH", "AMBIGUOUS"]  # margin; own score below T_mismatch; not testable
+
+
+def test_vcf_reader(tmp_path):
+    p = tmp_path / "t.vcf.gz"
+    with gzip.open(p, "wt") as f:
+        f.write("##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tA\tB\n")
+        f.write("chr1\t100\t.\tA\tG\t.\t.\t.\tGT\t0/1\t1/1\n")
+        f.write("chr1\t200\t.\tA\tG\t.\t.\t.\tGT\t./.\t0|0\n")
+        f.write("chr2\t300\t.\tA\tG\t.\t.\t.\tGT\t0/0\t1|0\n")
+    g, samples, sites = dnaprot.read_vcf_dosage(str(p), {("1", 100), ("2", 300)})
+    assert samples == ["A", "B"] and sites == [("1", 100), ("2", 300)]
+    assert g.tolist() == [[1, 0], [2, 1]]
+
+
+def test_dnaprot_pairs_enter_the_verdict():
+    from spiritqc import verdict
+    calls = pd.DataFrame({"dna_sample": ["D1", "D2", "D3", "D4"], "proteome": ["P1", "P2", "P3", "P4"], "score": [4.0, -5.0, 0.5, 0.0],
+                          "score_best_other": [0.0, 4.0, 0.4, 0.0], "A_gene_n": [80, 80, 80, 10],
+                          "testable": [True, True, True, False], "call": ["MATCH", "MISMATCH", "AMBIGUOUS", "AMBIGUOUS"]})
+    pairs = dnaprot.to_pairs(calls)
+    assert pairs.call.tolist() == ["MATCH", "MISMATCH", "AMBIGUOUS", "NOT_TESTABLE"]
+    sheet = pd.DataFrame({"sample": ["D1", "P1", "D2", "P2", "D3", "P3"], "individual": ["A", "A", "B", "B", "C", "C"],
+                          "modality": ["dna", "protein"] * 3, "sex": ""})
+    sex = pd.DataFrame({"sample": [], "sex_predicted": [], "conflict": []})
+    v = verdict.samples(sheet, pairs, sex, None).set_index("sample")
+    assert v.at["D1", "status"] == "pass"
+    assert v.at["P2", "status"] == "fail" and "do not match" in v.at["P2", "conflicts"]
+    assert v.at["D3", "status"] == "pass"  # an ambiguous DNA-protein score is no reason for a check

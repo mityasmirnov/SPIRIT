@@ -1,0 +1,28 @@
+{
+    "a swapped proteome label is the only MISMATCH": {
+        "content": [
+            {
+                "SPIRITQC_DNAPROT": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_EXPR_MATCH": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_EXPR_SEX": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_VERDICT": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "Workflow": {
+                    "mityasmirnov/spirit": "v0.2.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-12-17T11:20:36.4030871",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

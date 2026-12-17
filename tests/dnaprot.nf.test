@@ -1,0 +1,32 @@
+nextflow_pipeline {
+
+    name "DNA-protein identity option on the synthetic study"
+    script "../main.nf"
+    tag "pipeline"
+    tag "dnaprot"
+
+    test("a swapped proteome label is the only MISMATCH") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$projectDir/tests/data/dnaprot/samplesheet.csv"
+                somalier_sites = null
+                dnaprot_prepared = "$projectDir/tests/data/dnaprot/prepared"
+                dnaprot_model = "$projectDir/tests/data/dnaprot/model"
+            }
+        }
+
+        then {
+            assert workflow.success
+            def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
+            def header = rows[0].split('\t') as List
+            def table = rows.drop(1).collect { line -> [header, line.split('\t', -1) as List].transpose().collectEntries() }
+            // 160 files; the label swap makes two pairs MISMATCH (both files of each pair fail), the other 78 pairs pass
+            assert table.size() == 160
+            assert table.findAll { r -> r.status == 'fail' }.collect { r -> r.sample }.toSet() == ['D000', 'D001', 'P000', 'P001'].toSet()
+            assert table.count { r -> r.status == 'pass' } == 156
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/spirit_software_mqc_versions.yml")).match()
+        }
+    }
+}

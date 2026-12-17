@@ -21,7 +21,7 @@ Each check names its modality, its tool and whether it runs now (**yes**) or is 
 | | DNA–RNA, RNA–RNA | somalier on RNA alignments (expressed common SNPs) | yes |
 | | RNA–protein | correlation of standardised expression; the recorded partner must stand out | yes |
 | | RNA–RNA, protein–protein | the same correlation within one matrix (within one `condition`) | yes |
-| | DNA–protein | genotype against protein / peptide cis effects | planned |
+| | DNA–protein | genotype against protein / peptide cis effects and rare loss alleles; three-way call (MATCH / MISMATCH / AMBIGUOUS) against the best other proteome; needs a model fitted on your own matched DNA-proteome pairs (`spiritqc dnaprot-*`, option `--dnaprot_prepared` / `--dnaprot_model`) | yes (optional) |
 | **Duplicates** (two recorded individuals, one source) | DNA, array | somalier: relatedness ≈ 1 between different individuals | yes |
 | | RNA | somalier on RNA alignments (genotype); expression profile (mutual best partners across batches, a check) | yes |
 | | protein | expression profile (mutual best partners across batches, a check) | yes |
@@ -52,6 +52,7 @@ in the study, so a swap is shown together with its other half. Problems are also
 8. possible duplicate expression profile: two individuals' files are each other's best partner, strongly and across
    batches (a check; a shared genotype, class 2, confirms a duplicate);
 9. protein sex differs from the record or the other modalities (low reliability: a check, not a failure).
+10. DNA and proteome do not match (DNA-protein model; only the three-way MISMATCH, an AMBIGUOUS score is not a check).
 
 Each data file then gets a status: **fail** (a MISMATCH or a conflict of classes 1–7), **check** (AMBIGUOUS, classes 8 and 9,
 a possible mixture, or contamination above the threshold) or **pass**. Details: [docs/DESIGN.md](docs/DESIGN.md) and [docs/output.md](docs/output.md).

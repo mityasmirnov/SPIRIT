@@ -6,6 +6,7 @@ thresholds can differ per pair type because RNA covers fewer sites.
 """
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 CONFLICTS = {
@@ -19,6 +20,7 @@ CONFLICTS = {
     8: "possible duplicate expression profile (check)",
     9: "protein sex differs (low reliability)",
     10: "DNA and proteome do not match (genotype against protein effects)",
+    11: "sex-chromosome pattern (possible XXY or X0): confirm by karyotype (check)",
 }
 SAME, FIRST = 0.8, 0.35  # relatedness: identical ~1, first-degree ~0.5, second-degree ~0.25
 
@@ -139,19 +141,25 @@ def sex_conflicts(pred: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
     return m
 
 
-def ancestry_conflicts(anc: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
-    """somalier ancestry output vs an optional 'ancestry' column (super-population label) in the sample sheet."""
-    anc = anc.rename(columns={"sample_id": "sample"})[["sample", "predicted_ancestry"]]
+def ancestry_conflicts(anc: pd.DataFrame, sheet: pd.DataFrame, call_rate: pd.Series | None = None, min_call_rate: float = 0.8) -> pd.DataFrame:
+    """somalier ancestry output vs an optional 'ancestry' column (super-population label) in the sample sheet.
+
+    A file that has genotypes at fewer than `min_call_rate` of the ancestry sites (typical for exome-only calls at sites
+    outside the targets) is NOT_TESTABLE: the classifier then drifts to the majority population, so its call is no evidence."""
+    anc = anc.rename(columns={"sample_id": "sample"})[["sample", "predicted_ancestry"]].copy()
+    anc["call_rate"] = anc["sample"].map(call_rate) if call_rate is not None else np.nan
+    low = (anc.call_rate < min_call_rate).fillna(False)
+    anc.loc[low, "predicted_ancestry"] = "NOT_TESTABLE"
     if "ancestry" not in sheet:
         return anc.assign(ancestry_recorded=None, conflict=None)
     m = anc.merge(sheet[["sample", "ancestry"]].rename(columns={"ancestry": "ancestry_recorded"}), on="sample")
-    known = m.ancestry_recorded.fillna("").ne("")
+    known = m.ancestry_recorded.fillna("").ne("") & m.predicted_ancestry.ne("NOT_TESTABLE")
     m["conflict"] = (known & (m.ancestry_recorded != m.predicted_ancestry)).map({True: 6, False: None})
     return m
 
 
 def run(pairs_tsv: str, samples_tsv: str, sheet: pd.DataFrame, ancestry_tsv: str | None = None,
-        min_sites: int = 300) -> dict[str, pd.DataFrame]:
+        min_sites: int = 300, min_call_rate: float = 0.8) -> dict[str, pd.DataFrame]:
     dna_rows = sheet[sheet.modality.isin(["dna", "array"])]
     samples = _read(samples_tsv)
     # X and autosomal heterozygosity are DNA signals (RNA shows skewed X inactivation and allelic imbalance), so the
@@ -161,5 +169,6 @@ def run(pairs_tsv: str, samples_tsv: str, sheet: pd.DataFrame, ancestry_tsv: str
     out = {"pairs": pair_calls(_read(pairs_tsv), sheet, min_sites, mixed=mixed),
            "sex": sex_conflicts(qc, dna_rows)}
     if ancestry_tsv:
-        out["ancestry"] = ancestry_conflicts(_read(ancestry_tsv), sheet)
+        called = samples.n_het + samples.n_hom_ref + samples.n_hom_alt
+        out["ancestry"] = ancestry_conflicts(_read(ancestry_tsv), sheet, pd.Series((called / called.max()).to_numpy(), index=samples.sample_id), min_call_rate)
     return out

@@ -53,11 +53,16 @@ def cmd_expr_sex(a):
     res = sex.call(sex.score(expr.read_matrix(a.matrix), a.log, markers))
     # protein sex is analysed but less reliable than DNA or RNA sex: its discrepancies only ask for a check
     out = dna.sex_conflicts(res, sheet).assign(source=a.modality, reliability="low" if a.modality == "protein" else "high")
+    # the two parts of the score, called alone, feed the karyotype screen (Y present? two X?)
+    comp = sex.components(expr.read_matrix(a.matrix), a.log, markers)
+    for col, name in (("y_z", "y_high"), ("xist_z", "xist_high")):
+        called = sex.call(comp[col]).set_index("sample").sex_predicted.map({"male": "yes", "female": "no"}) if comp[col].notna().sum() >= 10 else pd.Series(dtype=object)
+        out[name] = out["sample"].map(called).fillna("")
     out.to_csv(a.out, sep="\t", index=False)
 
 
 def cmd_dna(a):
-    out = dna.run(a.pairs, a.samples, read_sheet(a.samplesheet), a.ancestry, a.min_sites)
+    out = dna.run(a.pairs, a.samples, read_sheet(a.samplesheet), a.ancestry, a.min_sites, a.min_call_rate)
     out["pairs"].to_csv(f"{a.prefix}.dna_pairs.tsv", sep="\t", index=False)
     out["sex"].assign(source="dna").to_csv(f"{a.prefix}.dna_sex.tsv", sep="\t", index=False)
     if "ancestry" in out:
@@ -212,6 +217,7 @@ def main(argv=None):
     d.add_argument("--samples", required=True)
     d.add_argument("--ancestry")
     d.add_argument("--min-sites", type=int, default=300)
+    d.add_argument("--min-call-rate", type=float, default=0.8, help="ancestry is NOT_TESTABLE below this share of called ancestry sites")
     d.add_argument("--prefix", required=True)
     d.set_defaults(fn=cmd_dna)
 

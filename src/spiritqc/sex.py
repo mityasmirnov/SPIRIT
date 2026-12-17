@@ -32,6 +32,16 @@ def score(m: pd.DataFrame, log: bool, markers: list[str] | None = None) -> pd.Se
     return s
 
 
+def components(m: pd.DataFrame, log: bool, markers: list[str] | None = None) -> pd.DataFrame:
+    """The two parts of `score` kept apart: mean standardised chrY level (y_z) and XIST level (xist_z, NaN without XIST)."""
+    x = np.log2(m.astype(float) + 1) if log else m.astype(float)
+    z = x.sub(x.mean(axis=1), axis=0).div(x.std(axis=1).where(lambda s: s > 0), axis=0)
+    z = z.apply(lambda r: r.fillna(r.min()), axis=1)
+    y = z.loc[z.index.intersection(markers or CHRY)].mean()
+    xist = z.loc[XIST] if XIST in z.index else pd.Series(np.nan, index=z.columns)
+    return pd.DataFrame({"y_z": y, "xist_z": xist})
+
+
 def _gmm2(v: np.ndarray, iters: int = 200) -> tuple[np.ndarray, float, float]:
     """1-D two-component Gaussian mixture by EM. Returns P(upper component | v), and the BIC of the 2- and
     1-component fits."""

@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import pandas as pd
 
+from . import karyotype
 from .dna import CONFLICTS
 
 ORDER = {"MISMATCH": 0, "AMBIGUOUS": 1, "MATCH": 2, "NOT_TESTABLE": 3}
-CHECK_ONLY = {8, 9}  # weaker evidence (expression duplicate, protein sex): a check, never a failure
+CHECK_ONLY = {8, 9, 11}  # weaker evidence (expression duplicate, protein sex): a check, never a failure
 
 
 def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestry: pd.DataFrame | None,
@@ -34,6 +35,12 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
     off = lk.individual.map(consensus).fillna("").ne("") & lk.individual.map(consensus).ne(lk.sex_predicted)
     conf.append(lk.loc[off, ["sample"]].assign(conflict=9))
     conf = pd.concat(conf).dropna()
+    # a karyotype pattern (XXY-like, X0-like) explains the sex disagreements of that individual: they become one check
+    kar = karyotype.flag(sex, sheet)
+    if len(kar):
+        ks = sheet.loc[sheet.individual.isin(kar.individual), "sample"]
+        conf = conf[~(conf["sample"].isin(ks) & conf.conflict.isin([5, 7, 9]))]
+        conf = pd.concat([conf, pd.DataFrame({"sample": ks, "conflict": 11})])
     rows = []
     for r in sheet.itertuples():
         mine = long[long["sample"] == r.sample]

@@ -66,3 +66,14 @@ def test_dnaprot_pairs_enter_the_verdict():
     assert v.at["D1", "status"] == "pass"
     assert v.at["P2", "status"] == "fail" and "do not match" in v.at["P2", "conflicts"]
     assert v.at["D3", "status"] == "pass"  # an ambiguous DNA-protein score is no reason for a check
+
+
+def test_call_with_min_proteins(tmp_path):
+    P, st = prepared(tmp_path)
+    S = dnaprot.cv_pairs(P, seeds=(46,), log=lambda *a: None)
+    dnaprot.fit(P, S, str(tmp_path / "model"))
+    O = dnaprot.score(P, str(tmp_path / "model"), P.samples[:20], list(st["proteomes"].proteome), log=lambda *a: None)
+    ann = pd.DataFrame({"dna_sample": P.samples[:20], "proteome": list(st["proteomes"].proteome)[:20]})
+    calls = dnaprot.call(O, ann, P.proteomes, str(tmp_path / "model"), min_proteins=7000)
+    assert calls.testable.all() and len(calls) == 20
+    assert not dnaprot.call(O, ann, P.proteomes, str(tmp_path / "model"), min_proteins=9000).testable.any()

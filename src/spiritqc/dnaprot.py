@@ -361,7 +361,7 @@ def call(O: pd.DataFrame, annotated: pd.DataFrame, proteomes: pd.DataFrame, mode
     best_other = O.merge(annotated, on="dna_sample", suffixes=("", "_rec"))
     best_other = best_other[best_other.proteome != best_other.proteome_rec].groupby("dna_sample").score.max()
     a["score_best_other"] = a.dna_sample.map(best_other)
-    ok = q.qc_pass.reindex(a.proteome).fillna(False).astype(bool).to_numpy()
+    ok = q.qc_pass.reindex(a.proteome).fillna(False).astype(bool).to_numpy().copy()
     if min_proteins is not None:
         ok &= (q.proteins_quantified.reindex(a.proteome).to_numpy() >= min_proteins)
     a["testable"] = (a.A_gene_n >= spec["min_loci"]).to_numpy() & ok

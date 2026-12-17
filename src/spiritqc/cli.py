@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import __version__, dna, dnaprot, expr, pedigree, relate, sex, simulate, verdict
+from . import __version__, dna, dnarna, dnaprot, expr, pedigree, relate, sex, simulate, verdict
 
 SHEET_COLS = ["sample", "individual", "family", "father", "mother", "sex", "modality"]  # optional: batch, condition, ancestry
 
@@ -138,6 +138,11 @@ def cmd_dnaprot_score(a):
         dnaprot.to_pairs(calls).to_csv(stem + ".pairs.tsv", sep="\t", index=False)
 
 
+def cmd_dna_rna(a):
+    dos, samples, key = dnarna.read_dna_matrix(a.dna_vcf)
+    dnarna.call(read_sheet(a.samplesheet), dos, samples, key).to_csv(a.out, sep="\t", index=False)
+
+
 def cmd_relate(a):
     out = relate.read(a.tool, a.input)
     if a.somalier and a.tool != "somalier":
@@ -264,6 +269,12 @@ def main(argv=None):
     sc.add_argument("--min-proteins", type=int)
     sc.add_argument("--out", required=True, help="parquet of all pair scores")
     sc.set_defaults(fn=cmd_dnaprot_score)
+
+    dr = sub.add_parser("dna-rna", help="DNA-RNA identity from RNA variant calls (VCFs in the sheet's file column) against a DNA genotype matrix VCF")
+    dr.add_argument("--samplesheet", required=True)
+    dr.add_argument("--dna-vcf", required=True, help="multi-sample VCF of the DNA samples at the common sites (sample names = the sheet's sample ids)")
+    dr.add_argument("--out", required=True)
+    dr.set_defaults(fn=cmd_dna_rna)
 
     r = sub.add_parser("relate", help="one pair table (somalier-like columns) from any relatedness tool's output")
     r.add_argument("--tool", required=True, choices=relate.TOOLS)

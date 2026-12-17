@@ -18,7 +18,7 @@ Each check names its modality, its tool and whether it runs now (**yes**) or is 
 | Check | Modality | Method / tool | Runs |
 |---|---|---|---|
 | **Identity of recorded pairs** | DNA–DNA (exome, genome, repeats), array–DNA | somalier fingerprints: relatedness, IBS0, homozygous concordance | yes |
-| | DNA–RNA, RNA–RNA | somalier on RNA alignments (expressed common SNPs) | yes |
+| | DNA–RNA, RNA–RNA | somalier on RNA alignments (expressed common SNPs); DNA–RNA also from RNA variant calls (`spiritqc dna-rna`, no alignments) | yes |
 | | RNA–protein | correlation of standardised expression; the recorded partner must stand out | yes |
 | | RNA–RNA, protein–protein | the same correlation within one matrix (within one `condition`) | yes |
 | | DNA–protein | genotype against protein / peptide cis effects and rare loss alleles; three-way call (MATCH / MISMATCH / AMBIGUOUS) against the best other proteome; needs a model fitted on your own matched DNA-proteome pairs (`spiritqc dnaprot-*`, option `--dnaprot_prepared` / `--dnaprot_model`) | yes (optional) |

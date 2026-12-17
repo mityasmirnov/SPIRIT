@@ -60,6 +60,12 @@ fast, robust to population structure), `akt` (KING-robust), `plink_genome` (plin
 It needs `--somalier_sites` (the common SNPs, used for every tool). Alignments are genotyped at these sites and merged
 with the VCFs into one matrix. A very small site set can make peddy's own checks fail; use the others for tiny inputs.
 
+## DNA-RNA identity from RNA variant calls
+
+With RNA variant calls (VCF per RNA, in the sample sheet's `file` column) and a multi-sample VCF of the DNA at the common sites, `spiritqc dna-rna --samplesheet samplesheet.csv --dna-vcf dna_matrix.vcf.gz --out dna_rna.pairs.tsv`
+scores each RNA against every DNA sample: the share of the RNA's alternative-allele calls that the DNA carries, among the sites where the DNA has a genotype. MATCH at 0.90 or more, MISMATCH below 0.80 when another
+person's DNA reaches 0.90, NOT_TESTABLE with fewer than 100 RNA calls or 500 genotyped sites. DNA sample names in the VCF must be the sheet's sample ids.
+
 ## DNA-protein identity
 
 Genotypes predict protein levels at a few thousand loci (cis effects) and rare loss alleles lower their own protein, so a

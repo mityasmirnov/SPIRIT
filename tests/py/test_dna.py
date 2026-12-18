@@ -28,3 +28,24 @@ def test_karyotype_pattern_is_a_check_not_a_sex_error():
     v = verdict.samples(sheet, pairs, sex, None).set_index("sample")
     assert v.at["D1", "status"] == "check" and "karyotype" in v.at["D1", "conflicts"] and "differs" not in v.at["D1", "conflicts"]
     assert v.at["D2", "status"] == "pass"
+
+
+def test_extra_x_origin_paternal_and_maternal():
+    from spiritqc import karyotype
+    import numpy as np
+    rng = np.random.default_rng(0)
+    pos = np.arange(3_000_000, 3_000_000 + 400)
+    rows = []
+    for i, p in enumerate(pos):   # paternal origin: the child carries father's X and one maternal X
+        k = i % 4
+        if k == 0:   rows.append((p, "0/1", "1/1", "./.", ))                 # A: mother alt, father ref: child het
+        elif k == 1: rows.append((p, "0/1", "./.", "1/1"))                    # B: father alt: child het
+        elif k == 2: rows.append((p, "0/1" if rng.random() < 0.5 else "./.", "0/1", "./."))   # C: half het
+        else:        rows.append((p, "1/1", "1/1", "1/1"))
+    pat = pd.DataFrame(rows, columns=["pos", "child", "mother", "father"])
+    assert karyotype.extra_x_origin(pat)["origin"].startswith("paternal")
+    mat = pat.copy()   # maternal meiosis I: het at every mother-het site, no father allele
+    mat.loc[(mat.mother == "1/1") & (mat.father == "./."), "child"] = "1/1"
+    mat.loc[(mat.father == "1/1") & (mat.mother == "./."), "child"] = "./."
+    mat.loc[(mat.mother == "0/1") & (mat.father == "./."), "child"] = "0/1"
+    assert karyotype.extra_x_origin(mat)["origin"].startswith("maternal")

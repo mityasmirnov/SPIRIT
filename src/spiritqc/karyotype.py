@@ -65,3 +65,41 @@ def flag(sex: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
         conf = "high" if (k != "XXY-like" or y_dna or len(y_files) >= 2) else "low"
         rows.append({"individual": ind, "karyotype": k, "confidence": conf, "evidence": f"two-X votes {tot['x2']}, one-X {tot['x1']}, Y present {tot['y1']}, Y absent {tot['y0']}"})
     return pd.DataFrame(rows, columns=["individual", "karyotype", "confidence", "evidence"])
+
+
+NON_PAR_HG19 = (2_699_521, 154_931_043)   # PAR1 60,001-2,699,520 and PAR2 154,931,044-155,260,560 excluded (GRCh38 non-PAR: 2,781,480-155,701,382)
+
+
+def extra_x_origin(trio: pd.DataFrame, non_par: tuple[int, int] = NON_PAR_HG19, min_sites: int = 30) -> dict:
+    """Origin of the extra X of an XXY-like child from the X genotypes of the trio (genotypes written 0/1, 1/1, ./. = no call).
+    trio: columns pos, child, mother, father, hg19 non-PAR sites. A caller that lists variants only (GATK) gives no 0/0: ./. is hom-ref OR not covered,
+    so only the called side of each test carries weight.
+
+      A  mother called 1/1, father no call: a child het here carries an allele the mother cannot give -> the father's X.
+      B  father called 1/1, mother no call: a child het here carries the father's allele.
+      C  mother 0/1, father no call: a child with two maternal X (meiosis I error of the mother) is het at nearly every such site; a child with one
+         maternal and one paternal X is het at about half of them.
+    paternal: A and B het shares >= 0.6 and C het share < 0.8. maternal meiosis I: A and B shares <= 0.1 and C share >= 0.8. Otherwise inconclusive.
+    Mosaics and the sex-chromosome distinction of meiosis I / II in the father are not resolved. Returns counts, shares and the call."""
+    t = trio[(trio.pos >= non_par[0]) & (trio.pos <= non_par[1])].copy()
+    for c in ("child", "mother", "father"):
+        t[c] = t[c].replace({"0|1": "0/1", "1|0": "0/1", "1|1": "1/1", "0|0": "0/0"})
+
+    def share(mask):
+        # a child no-call is no evidence of a paternal allele (hom-ref or uncovered): it counts against it
+        n = int(mask.sum())
+        return n, (float((t.loc[mask, "child"] == "0/1").mean()) if n else float("nan"))
+
+    na, a = share((t.mother == "1/1") & (t.father == "./."))
+    nb, b = share((t.father == "1/1") & (t.mother == "./."))
+    nc, c = share((t.mother == "0/1") & (t.father == "./."))
+    out = {"sites_A": na, "het_share_A": a, "sites_B": nb, "het_share_B": b, "sites_C": nc, "het_share_C": c}
+    if min(na, nb, nc) < min_sites:
+        out["origin"] = "inconclusive (too few informative sites)"
+    elif a >= 0.6 and b >= 0.6 and c < 0.8:
+        out["origin"] = "paternal (the child carries the father's X next to a maternal X; the father passed X and Y)"
+    elif a <= 0.1 and b <= 0.1 and c >= 0.8:
+        out["origin"] = "maternal, meiosis I (two different maternal X, no paternal X allele)"
+    else:
+        out["origin"] = "inconclusive"
+    return out

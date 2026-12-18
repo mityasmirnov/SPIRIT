@@ -3,7 +3,7 @@ process SPIRITQC_EXPR_MATCH {
     label 'process_medium'
 
     conda "${moduleDir}/environment.yml"
-    container "ghcr.io/mityasmirnov/spiritqc:0.1.1dev-c818d6c"
+    container "ghcr.io/mityasmirnov/spiritqc:0.1.1dev-2e1fc7f"
 
     input:
     tuple val(meta), path(matrix_a, stageAs: 'a/*'), path(matrix_b, stageAs: 'b/*')

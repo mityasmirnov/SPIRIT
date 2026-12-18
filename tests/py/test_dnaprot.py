@@ -87,3 +87,16 @@ def test_run_twice_is_identical(tmp_path):
     pd.testing.assert_frame_equal(S1, S2)
     s1, s2 = dnaprot.fit(P, S1, str(tmp_path / "m1")), dnaprot.fit(P, S2, str(tmp_path / "m2"))
     assert s1 == s2
+
+
+def test_bridge_downgrades_a_contradicted_dna_protein_mismatch():
+    from spiritqc import verdict
+    sheet = pd.DataFrame({"sample": ["D", "R", "P", "D2", "P2"], "individual": ["A", "A", "A", "B", "B"],
+                          "modality": ["dna", "rna", "protein", "dna", "protein"], "sex": "", "family": "", "father": "", "mother": ""})
+    pairs = pd.DataFrame({"sample_a": ["D", "R", "D2"], "sample_b": ["R", "P", "P2"], "pair_type": ["DNA-RNA", "RNA-PROTEIN expression", "DNA-PROTEIN"],
+                          "call": ["MATCH", "MATCH", "MISMATCH"], "conflict": [None, None, 10]})
+    pairs = pd.concat([pairs, pd.DataFrame({"sample_a": ["D"], "sample_b": ["P"], "pair_type": ["DNA-PROTEIN"], "call": ["MISMATCH"], "conflict": [10]})], ignore_index=True)
+    sex = pd.DataFrame({"sample": [], "sex_predicted": [], "conflict": []})
+    v = verdict.samples(sheet, pairs, sex, None).set_index("sample")
+    assert v.at["D", "status"] == "check" and "contradicts" in v.at["D", "conflicts"]      # bridged: a check
+    assert v.at["D2", "status"] == "fail" and v.at["P2", "status"] == "fail"                # no bridge: stays a failure

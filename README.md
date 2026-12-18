@@ -53,6 +53,8 @@ in the study, so a swap is shown together with its other half. Problems are also
    batches (a check; a shared genotype, class 2, confirms a duplicate);
 9. protein sex differs from the record or the other modalities (low reliability: a check, not a failure).
 10. DNA and proteome do not match (DNA-protein model; only the three-way MISMATCH, an AMBIGUOUS score is not a check).
+11. sex-chromosome pattern (possible XXY or X0): confirm by karyotype (a check).
+12. DNA-protein mismatch that contradicts matching DNA-RNA and RNA-protein pairs (a check).
 
 Each data file then gets a status: **fail** (a MISMATCH or a conflict of classes 1–7), **check** (AMBIGUOUS, classes 8 and 9,
 a possible mixture, or contamination above the threshold) or **pass**. Details: [docs/DESIGN.md](docs/DESIGN.md) and [docs/output.md](docs/output.md).

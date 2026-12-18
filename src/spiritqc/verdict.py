@@ -7,7 +7,25 @@ from . import karyotype
 from .dna import CONFLICTS
 
 ORDER = {"MISMATCH": 0, "AMBIGUOUS": 1, "MATCH": 2, "NOT_TESTABLE": 3}
-CHECK_ONLY = {8, 9, 11}  # weaker evidence (expression duplicate, protein sex): a check, never a failure
+CHECK_ONLY = {8, 9, 11, 12}  # weaker evidence (expression duplicate, protein sex): a check, never a failure
+
+
+def _bridge(pairs: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
+    """Consensus across edges: a DNA-protein MISMATCH of an individual whose DNA-RNA pair and RNA-protein pair both MATCH contradicts them (two matches
+    imply the third) and the DNA-protein score is the weakest of the three: it becomes AMBIGUOUS with conflict 12, a check for the curator."""
+    if "pair_type" not in pairs or pairs.empty:
+        return pairs
+    ind = dict(zip(sheet["sample"], sheet.individual))
+    pt = pairs.pair_type.fillna("").astype(str).str.upper()
+    who = pairs.sample_a.map(ind)
+    dr = set(who[pt.str.startswith("DNA-RNA") & pairs.call.eq("MATCH")])
+    rp = set(who[pt.str.startswith("RNA-PROTEIN") & pairs.call.eq("MATCH")])
+    bad = pt.eq("DNA-PROTEIN") & pairs.call.eq("MISMATCH") & who.isin(dr & rp)
+    if bad.any():
+        pairs = pairs.copy()
+        pairs.loc[bad, "call"] = "AMBIGUOUS"
+        pairs.loc[bad, "conflict"] = 12
+    return pairs
 
 
 def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestry: pd.DataFrame | None,
@@ -15,6 +33,7 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
     """Per sample: worst call over its expected pairs (or NOT_TESTABLE without pairs), predicted sex of this file and
     of every modality of the individual (concordance), contamination estimates (DNA: somalier CHARR, and VerifyBamID2 FREEMIX when run), conflict list. Status: fail on a MISMATCH or a conflict, check on AMBIGUOUS or contamination."""
     pairs = pairs.assign(conflict=pairs.get("conflict"))  # expression checks have calls, no DNA conflict class
+    pairs = _bridge(pairs, sheet)
     long = pd.concat([pairs.rename(columns={"sample_a": "sample"}), pairs.rename(columns={"sample_b": "sample"})])
     low = sex.get("reliability", pd.Series("high", index=sex.index)).eq("low")
     # a low-reliability sex call (protein) never makes a hard conflict: its discrepancies become class 9 (check)

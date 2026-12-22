@@ -18,6 +18,7 @@ process SPIRITQC_DNAPROT {
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
     """
+    export OMP_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus} MKL_NUM_THREADS=${task.cpus}
     spiritqc dnaprot-score --prepared ${prepared} --model ${model} --samplesheet ${samplesheet} \\
         --out ${prefix}.parquet ${args}
     """

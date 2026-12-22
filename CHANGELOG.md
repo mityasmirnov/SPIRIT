@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--dnaprot_model`): cis gene- and peptide-level effects plus rare loss alleles, a second-level logistic model on
   person-grouped cross-validation, thresholds from different-person and same-person pairs, three-way call with a margin
   (conflict class 10); CPU only; nf-test on a synthetic study with a planted label swap.
+- `--dnaprot_fit`: the DNA-protein model is fitted inside the pipeline (subworkflow `DNAPROT_FIT`: prepare, cv, fit, score) from a VCF and tables; `--dnaprot_min_proteins`; tests of the `dnaprot-*` commands and of the threshold safety rule.
 
 ## v0.1.0 - [2026-12-16]
 

@@ -1,0 +1,51 @@
+nextflow_pipeline {
+
+    name "DNA-protein identity fitted in the run (--dnaprot_fit) on the synthetic study"
+    script "../main.nf"
+    tag "pipeline"
+    tag "dnaprot"
+
+    // inputs: python3 -c "from spiritqc import simulate; simulate.write_dnaprot_inputs('tests/data/dnaprot_fit')"
+    // tests/py/test_dnaprot_cli.py runs the same commands on the same files and asserts the same result
+    test("prepare, cv, fit and score: a swapped proteome label is the only MISMATCH") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input = "$projectDir/tests/data/dnaprot_fit/samplesheet.csv"
+                somalier_sites = null
+                dnaprot_fit = true
+                dnaprot_vcf = "$projectDir/tests/data/dnaprot_fit/dna.vcf.gz"
+                dnaprot_site_gene = "$projectDir/tests/data/dnaprot_fit/site_gene.tsv"
+                dnaprot_gene_z = "$projectDir/tests/data/dnaprot_fit/gene_z.tsv"
+                dnaprot_lof = "$projectDir/tests/data/dnaprot_fit/lof.tsv"
+                dnaprot_persons = "$projectDir/tests/data/dnaprot_fit/persons.tsv"
+                dnaprot_proteomes = "$projectDir/tests/data/dnaprot_fit/proteomes.tsv"
+            }
+        }
+
+        then {
+            assert workflow.success
+            // every step left its output: prepared input, cross-validation with the cuts, model
+            assert path("$outputDir/spiritqc/dnaprot.prepared/geno.npy").exists()
+            assert path("$outputDir/spiritqc/dnaprot.cv/pair_scores.parquet").exists()
+            def cuts = path("$outputDir/spiritqc/dnaprot.cv/thresholds.json").json
+            def model = path("$outputDir/spiritqc/dnaprot.model/model.json").json
+            assert cuts.keySet() == ['T_match', 'T_mismatch', 'margin', 'safety_raised'].toSet()
+            assert model.T_match == cuts.T_match && model.T_mismatch == cuts.T_mismatch && model.margin == cuts.margin
+            assert model.persons == 78 // the two persons with the swapped label are not among the confirmed pairs
+            // the recorded pairs: the two swapped ones are MISMATCH, the other 78 MATCH
+            def pairs = path("$outputDir/spiritqc/dnaprot.pairs.tsv").readLines().drop(1).collect { line -> line.split('\t', -1) as List }
+            assert pairs.size() == 80
+            assert pairs.findAll { r -> r[6] == 'MISMATCH' }.collect { r -> r[0] }.toSet() == ['D000', 'D001'].toSet()
+            assert pairs.count { r -> r[6] == 'MATCH' } == 78
+            def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
+            def header = rows[0].split('\t') as List
+            def table = rows.drop(1).collect { line -> [header, line.split('\t', -1) as List].transpose().collectEntries() }
+            // 160 files; both files of the two swapped pairs fail, the other 156 pass
+            assert table.size() == 160
+            assert table.findAll { r -> r.status == 'fail' }.collect { r -> r.sample }.toSet() == ['D000', 'D001', 'P000', 'P001'].toSet()
+            assert table.count { r -> r.status == 'pass' } == 156
+        }
+    }
+}

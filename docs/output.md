@@ -81,6 +81,8 @@ The directories listed below will be created in the results directory after the 
   individual, for the cross-modality concordance), `contamination` (somalier CHARR), `freemix` (VerifyBamID2, when run), `conflicts` (in words) and `status`
   (fail, check or pass).
 - `spiritqc/spirit.pairs.tsv`: all pair rows of all checks together (also `DNA-PROTEIN` rows from the DNA-protein option and `DNA-RNA genotype` rows from `spiritqc dna-rna`).
+- `spiritqc/dnaprot.pairs.tsv`, `spiritqc/dnaprot.calls.tsv` (DNA-protein option): the recorded DNA-proteome pairs with score, best other proteome, informative loci and call.
+- `spiritqc/dnaprot.prepared/`, `spiritqc/dnaprot.cv/`, `spiritqc/dnaprot.model/` (with `--dnaprot_fit`): the prepared input (reusable as `--dnaprot_prepared`); the cross-validated pair scores (`pair_scores.parquet`), the per-route table (`routes_summary.csv`), the held-out three-way check (`three_way_cv_heldout.csv`) and the cuts (`thresholds.json`: `T_match`, `T_mismatch`, `margin`, `safety_raised`); the fitted model (`model.json` and the route tables, reusable as `--dnaprot_model`).
 - `notes` (in `spirit.samples.tsv`): why a check was not applied, for example `protein sex not calibrated in this matrix (N recorded males, X % called male): male-recorded / female-called check not applied`. A missing check is not a confirmation.
 - `karyotype_pattern` (in `spirit.samples.tsv`): `XXY-like` or `X0-like` with a confidence (high: the Y evidence comes from a DNA file or two or more files; low: a single RNA file, which can also be a mixed sample), empty otherwise. The screen needs votes from at least two files of the individual.
 - `spiritqc/*_mqc.tsv`: the same two tables for MultiQC.

@@ -15,6 +15,7 @@ include { SPIRITQC_VERDICT       } from '../modules/local/spiritqc/verdict/main'
 include { SPIRITQC_PEDIGREE      } from '../modules/local/spiritqc/pedigree/main'
 include { SPIRITQC_RELATE        } from '../modules/local/spiritqc/relate/main'
 include { SPIRITQC_DNAPROT       } from '../modules/local/spiritqc/dnaprot/main'
+include { DNAPROT_FIT            } from '../subworkflows/local/dnaprot_fit/main'
 include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_SITES     } from '../modules/nf-core/bcftools/view/main'
 include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_AUTOSOMES } from '../modules/nf-core/bcftools/view/main'
 include { BCFTOOLS_MPILEUP       } from '../modules/nf-core/bcftools/mpileup/main'
@@ -187,10 +188,31 @@ workflow SPIRIT {
 
     //
     // DNA-protein identity (optional): genotype against protein effects, with a model fitted by `spiritqc dnaprot-fit`
+    // (--dnaprot_prepared and --dnaprot_model) or fitted in this run from a VCF and tables (--dnaprot_fit)
     //
-    if (params.dnaprot_prepared && params.dnaprot_model) {
+    if (params.dnaprot_fit) {
+        def fit_inputs = [ dnaprot_vcf: params.dnaprot_vcf, dnaprot_site_gene: params.dnaprot_site_gene, dnaprot_gene_z: params.dnaprot_gene_z,
+                           dnaprot_persons: params.dnaprot_persons, dnaprot_proteomes: params.dnaprot_proteomes ]
+        def fit_missing = fit_inputs.findAll { _name, value -> !value }.collect { name, _value -> "--${name}" }
+        if (fit_missing) {
+            error("--dnaprot_fit needs ${fit_missing.join(', ')}")
+        }
+        DNAPROT_FIT(channel.of([
+            [ id: 'dnaprot' ],
+            file(params.dnaprot_vcf, checkIfExists: true),
+            file(params.dnaprot_site_gene, checkIfExists: true),
+            file(params.dnaprot_gene_z, checkIfExists: true),
+            params.dnaprot_peptide_z ? file(params.dnaprot_peptide_z, checkIfExists: true) : [],
+            params.dnaprot_lof ? file(params.dnaprot_lof, checkIfExists: true) : [],
+            file(params.dnaprot_persons, checkIfExists: true),
+            file(params.dnaprot_proteomes, checkIfExists: true),
+        ]))
+    }
+    if (params.dnaprot_fit || (params.dnaprot_prepared && params.dnaprot_model)) {
         SPIRITQC_DNAPROT(
-            channel.value([ [ id: 'dnaprot' ], file(params.dnaprot_prepared, checkIfExists: true), file(params.dnaprot_model, checkIfExists: true) ]),
+            params.dnaprot_fit
+                ? DNAPROT_FIT.out.prepared_model
+                : channel.value([ [ id: 'dnaprot' ], file(params.dnaprot_prepared, checkIfExists: true), file(params.dnaprot_model, checkIfExists: true) ]),
             ch_sheet
         )
         ch_pairs = ch_pairs.mix(SPIRITQC_DNAPROT.out.pairs.map { _meta, f -> f })

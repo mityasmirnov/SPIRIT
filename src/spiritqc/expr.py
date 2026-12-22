@@ -74,7 +74,7 @@ def corr(a: pd.DataFrame, b: pd.DataFrame, min_features: int) -> tuple[pd.DataFr
 
 
 def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bool, log_b: bool, pcs: int | None = None, batch: dict | None = None, individual: dict | None = None,
-          min_features: int = 200, t_match: float = 4.0, t_mismatch: float = 2.0) -> pd.DataFrame:
+          min_features: int = 200, t_match: float = 4.0, t_mismatch: float = 2.0, condition: dict | None = None) -> pd.DataFrame:
     """Score expected pairs (columns sample_a, sample_b) and call each.
 
     z = (r_expected - median r of sample_a with all B samples) / (1.4826 * MAD of those r). Calls:
@@ -85,7 +85,29 @@ def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bo
     pcs: principal components removed after batch centring; None = auto, min(20, samples / 40) (none below 40 samples,
     where a component can be the replicates themselves). Larger studies carry hidden structure (cell state, culture,
     run) that hides the individual signal; small studies have too few samples to estimate it.
+
+    condition: sample -> condition (tissue, treatment). With more than one condition among the columns, every step
+    (standardising, batch centring, PCs and their number, the background of z, the best partner, the duplicate scan)
+    runs inside one condition, so files of another condition are never in the background of a pair. Columns without a
+    condition form a group of their own. An expected pair across two conditions is NOT_TESTABLE.
     """
+    cols = ["sample_a", "sample_b", "n_features", "expected", "r", "z", "rank", "best_partner", "best_r", "call", "conflict"]
+    if condition is not None and len({condition[c] for c in [*a.columns, *b.columns] if c in condition}) > 1:
+        def cond(s):
+            return condition.get(s, "")
+        ea, eb = expected["sample_a"].map(cond), expected["sample_b"].map(cond)
+        rows = []
+        for g in sorted({cond(c) for c in [*a.columns, *b.columns]} | set(ea[ea == eb]), key=str):
+            sel = (ea == g) & (eb == g)
+            if not sel.any() and (b is not a or individual is None):
+                continue   # no pair to score and no duplicate scan in this condition
+            ga = a.loc[:, [cond(c) == g for c in a.columns]]
+            gb = ga if b is a else b.loc[:, [cond(c) == g for c in b.columns]]
+            rows += match(ga, gb, expected[sel], log_a=log_a, log_b=log_b, pcs=pcs, batch=batch, individual=individual,
+                          min_features=min_features, t_match=t_match, t_mismatch=t_mismatch).to_dict("records")
+        rows += [{"sample_a": x, "sample_b": y, "n_features": 0, "call": "NOT_TESTABLE"}
+                 for x, y in expected.loc[ea != eb, ["sample_a", "sample_b"]].itertuples(index=False)]
+        return pd.DataFrame(rows, columns=cols)
     if pcs is None:
         pcs = min(20, min(a.shape[1], b.shape[1]) // 40)
     elif pcs > min(a.shape[1], b.shape[1]) // 4:   # removing most of the rank removes the signal too
@@ -116,7 +138,6 @@ def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bo
                      "best_partner": best, "best_r": float(rr.max()), "call": call})
     if b is a and individual is not None and n >= min_features:
         rows += duplicates(r, individual, T_DUPLICATE, n, batch)
-    cols = ["sample_a", "sample_b", "n_features", "expected", "r", "z", "rank", "best_partner", "best_r", "call", "conflict"]
     return pd.DataFrame(rows, columns=cols)
 
 

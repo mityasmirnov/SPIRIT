@@ -241,6 +241,59 @@
                     "exists": true,
                     "description": "DNA-protein identity (optional): model directory fitted by `spiritqc dnaprot-fit`. Both options switch the check on."
                 },
+                "dnaprot_fit": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "DNA-protein identity (optional): fit the model in this run (prepare, cross-validate, fit, score) from `--dnaprot_vcf`, `--dnaprot_site_gene`, `--dnaprot_gene_z`, `--dnaprot_persons` and `--dnaprot_proteomes`, instead of giving `--dnaprot_prepared` and `--dnaprot_model`."
+                },
+                "dnaprot_vcf": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.vcf(\\.gz)?$",
+                    "description": "With `--dnaprot_fit`: multi-sample VCF (plain or gzipped) with the genotypes of the DNA samples; sample names are the sample ids of the sheet."
+                },
+                "dnaprot_site_gene": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "With `--dnaprot_fit`: TSV with columns chrom, pos, gene: the biallelic sites to use and the gene each lies in."
+                },
+                "dnaprot_gene_z": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "With `--dnaprot_fit`: genes x proteomes matrix of protein z-scores (TSV, CSV or parquet; gene ids as in `--dnaprot_site_gene`, column names are the proteome ids of the sheet)."
+                },
+                "dnaprot_peptide_z": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "With `--dnaprot_fit` (optional): TSV with columns proteome, gene, peptide, z for the peptide-level route."
+                },
+                "dnaprot_lof": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "With `--dnaprot_fit` (optional): TSV with columns dna, gene, hom (1 or 0): rare loss alleles per DNA sample."
+                },
+                "dnaprot_persons": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "With `--dnaprot_fit`: TSV with columns dna, proteome, plex: the persons whose DNA and proteome are known to belong together. The model learns from these pairs only."
+                },
+                "dnaprot_proteomes": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "With `--dnaprot_fit`: TSV with columns proteome, plex, proteins_quantified, qc_pass for every proteome to score."
+                },
+                "dnaprot_min_proteins": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "DNA-protein identity (optional): a pair is NOT TESTABLE when its proteome has fewer quantified proteins than this."
+                },
                 "spiritqc_image": {
                     "type": "string",
                     "default": "ghcr.io/mityasmirnov/spiritqc:0.2.0",

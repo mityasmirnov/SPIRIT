@@ -89,6 +89,33 @@ not shipped. Five steps with `spiritqc` (CPU only):
    `fail` for both files); AMBIGUOUS is not a check, because a DNA-protein score confirms only part of
    the correct pairs.
 
+`--dnaprot_fit` runs the same steps inside the pipeline (subworkflow `DNAPROT_FIT`: prepare, cv, fit with the held-out
+thresholds, then the scoring step), so one command goes from the raw tables to the verdict:
+
+```bash
+nextflow run mityasmirnov/spirit -profile docker --input samplesheet.csv --outdir results \
+    --dnaprot_fit --dnaprot_vcf dna.vcf.gz --dnaprot_site_gene site_gene.tsv --dnaprot_gene_z gene_z.tsv \
+    --dnaprot_persons persons.tsv --dnaprot_proteomes proteomes.tsv
+```
+
+| Option                   | Content                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `--dnaprot_vcf`          | multi-sample VCF (plain or gzipped) of the DNA samples; sample names = the sheet's sample ids        |
+| `--dnaprot_site_gene`    | TSV `chrom`, `pos`, `gene`: the biallelic sites to use and the gene each lies in                     |
+| `--dnaprot_gene_z`       | genes x proteomes matrix of protein z-scores; column names = the sheet's sample ids of the proteomes |
+| `--dnaprot_persons`      | TSV `dna`, `proteome`, `plex`: persons whose DNA and proteome are known to belong together           |
+| `--dnaprot_proteomes`    | TSV `proteome`, `plex`, `proteins_quantified`, `qc_pass` for every proteome to score                 |
+| `--dnaprot_peptide_z`    | optional TSV `proteome`, `gene`, `peptide`, `z` (peptide-level route)                                |
+| `--dnaprot_lof`          | optional TSV `dna`, `gene`, `hom`: rare loss alleles                                                 |
+| `--dnaprot_min_proteins` | optional: proteomes with fewer quantified proteins are NOT_TESTABLE (also with `--dnaprot_prepared`) |
+
+The model learns only from the pairs in `--dnaprot_persons`: list pairs you have confirmed, because a wrong pair in this
+table lowers `T_mismatch` and hides real mismatches. Every DNA sample of the VCF is scored against every proteome of
+`--dnaprot_proteomes`, whether or not it is among those persons. The prepared directory, the cross-validation tables
+with `thresholds.json` and the model are published (see [output](output.md)); give them as `--dnaprot_prepared` and
+`--dnaprot_model` to repeat the scoring without a new fit. With `--dnaprot_fit`, `--dnaprot_prepared` and
+`--dnaprot_model` are ignored.
+
 ## Contamination
 
 somalier always reports a contamination estimate (CHARR) for DNA files. For VerifyBamID2 as well, give

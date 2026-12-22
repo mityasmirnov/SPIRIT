@@ -246,3 +246,32 @@ def write_dnaprot(outdir: str, seed: int = 3) -> None:
         prot = {"D000": "P001", "D001": "P000"}.get(d, p)  # the swap
         rows += [f"{d},{ind},,,,,dna,run1,,", f"{prot},{ind},,,,,protein,run1,,"]
     (out / "samplesheet.csv").write_text("sample,individual,family,father,mother,sex,modality,batch,file,index\n" + "\n".join(rows) + "\n")
+
+
+def write_dnaprot_inputs(outdir: str, seed: int = 3) -> None:
+    """Test data for the pipeline option --dnaprot_fit: the raw inputs of `spiritqc dnaprot-prepare` for the study of
+    write_dnaprot (a gzipped multi-sample VCF on two chromosomes, site_gene / gene_z / lof / persons / proteomes tables)
+    and the samplesheet with the same swapped proteome label. D000 and D001 are not confirmed pairs, so persons.tsv (the
+    persons the model learns from) leaves them out."""
+    import gzip
+    out = Path(outdir)
+    out.mkdir(parents=True, exist_ok=True)
+    st = dnaprot_study(n_persons=80, n_genes=140, seed=seed)
+    site = st["site_gene"].site.to_numpy()
+    half = len(site) // 2
+    sg = st["site_gene"].assign(chrom=np.where(site < half, "chr1", "chr2"), pos=1000 + 100 * np.where(site < half, site, site - half))
+    gt = np.array(["./.", "0/0", "0/1", "1/1"])[st["geno"].T + 1]  # sites x samples
+    lines = ["##fileformat=VCFv4.2", "##contig=<ID=chr1>", "##contig=<ID=chr2>", '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">',
+             "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t" + "\t".join(st["samples"])]
+    lines += [f"{c}\t{p}\t.\tA\tG\t.\tPASS\t.\tGT\t" + "\t".join(g) for c, p, g in zip(sg.chrom, sg.pos, gt)]
+    (out / "dna.vcf.gz").write_bytes(gzip.compress(("\n".join(lines) + "\n").encode(), mtime=0))
+    sg[["chrom", "pos", "gene"]].to_csv(out / "site_gene.tsv", sep="\t", index=False)
+    st["gene_z"].T.round(3).rename_axis("gene").to_csv(out / "gene_z.tsv", sep="\t")  # genes x proteomes
+    st["lof"].to_csv(out / "lof.tsv", sep="\t", index=False)
+    st["persons"].iloc[2:].to_csv(out / "persons.tsv", sep="\t", index=False)
+    st["proteomes"].to_csv(out / "proteomes.tsv", sep="\t", index=False)
+    rows = []
+    for i, (d, p) in enumerate(zip(st["samples"], st["persons"].proteome)):
+        prot = {"D000": "P001", "D001": "P000"}.get(d, p)  # the swap
+        rows += [f"{d},I{i:03d},,,,,dna,run1,,", f"{prot},I{i:03d},,,,,protein,run1,,"]
+    (out / "samplesheet.csv").write_text("sample,individual,family,father,mother,sex,modality,batch,file,index\n" + "\n".join(rows) + "\n")

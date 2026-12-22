@@ -10,11 +10,26 @@ from __future__ import annotations
 
 import pandas as pd
 
+from . import InputError
+
 TOOLS = ("plink2_king", "akt", "plink_genome", "peddy", "somalier")
 N_DEFAULT = 100_000  # tools without a per-pair site count (plink --genome): the IBS0 rule only needs ibs0 / n
 
 
 def read(tool: str, path: str) -> pd.DataFrame:
+    """The pair table of one tool's output file. A file that is not that tool's output (a missing column, text in a number
+    column, an empty file) or that has a pair without relatedness, IBS0 or site count gives an InputError with the reason."""
+    if tool not in TOOLS:
+        raise InputError(f"unknown relatedness tool {tool!r}; one of {TOOLS}")
+    try:
+        return _read(tool, path)
+    except InputError as e:
+        raise InputError(f"{path} ({tool}): {e}") from None
+    except (KeyError, AttributeError, ValueError) as e:
+        raise InputError(f"{path} cannot be read as {tool} output: {e}") from None
+
+
+def _read(tool: str, path: str) -> pd.DataFrame:
     if tool == "plink2_king":  # plink2 --make-king-table: KINSHIP (kinship scale), IBS0 (fraction), NSNP
         d = pd.read_csv(path, sep="\t", dtype=str)
         d.columns = [c.lstrip("#") for c in d.columns]
@@ -37,10 +52,13 @@ def read(tool: str, path: str) -> pd.DataFrame:
         d = pd.read_csv(path, sep="\t", dtype=str)
         d.columns = [c.lstrip("#") for c in d.columns]
         return _out(d.sample_a, d.sample_b, pd.to_numeric(d.relatedness), pd.to_numeric(d.ibs0), pd.to_numeric(d.n))
-    raise ValueError(f"unknown relatedness tool {tool!r}; one of {TOOLS}")
 
 
 def _out(a, b, rel, ibs0, n) -> pd.DataFrame:
+    bad = (rel.isna() | ibs0.isna() | n.isna()).to_numpy()
+    if bad.any():
+        raise InputError(f"{int(bad.sum())} of {len(bad)} pairs have an empty relatedness, IBS0 or site count "
+                         f"(first: {a.values[bad][0]} / {b.values[bad][0]})")
     return pd.DataFrame({"sample_a": a.values, "sample_b": b.values, "relatedness": rel.values,
                          "ibs0": ibs0.round().astype(int).values, "n": n.astype(int).values})
 

@@ -15,18 +15,20 @@ from __future__ import annotations
 
 import pandas as pd
 
-X2_MIN, X1_MAX = 0.35, 0.25   # DNA: X het ratio above = two X, below = one X (as dna.dna_sex)
-Y_MIN, Y_MAX = 0.2, 0.1       # DNA: Y depth ratio above = Y present, below = absent
+# DNA: X het ratio above x_het_female_min = two X, below x_het_male_max = one X; Y depth ratio above y_present_min = Y present,
+# below y_absent_max = absent. One definition, shared with dna.dna_sex.
+from .dna import X_HET_FEMALE_MIN, X_HET_MALE_MAX, Y_ABSENT_MAX, Y_PRESENT_MIN
 
 
-def _votes(r: pd.Series) -> dict[str, int]:
+def _votes(r: pd.Series, x_het_male_max: float = X_HET_MALE_MAX, x_het_female_min: float = X_HET_FEMALE_MIN,
+           y_present_min: float = Y_PRESENT_MIN, y_absent_max: float = Y_ABSENT_MAX) -> dict[str, int]:
     v = {"x2": 0, "x1": 0, "y1": 0, "y0": 0}
     x = pd.to_numeric(r.get("x_het_ratio"), errors="coerce")
     if pd.notna(x):
-        v["x2" if x > X2_MIN else "x1" if x < X1_MAX else "x2"] += 1 if (x > X2_MIN or x < X1_MAX) else 0
+        v["x2" if x > x_het_female_min else "x1" if x < x_het_male_max else "x2"] += 1 if (x > x_het_female_min or x < x_het_male_max) else 0
     y = pd.to_numeric(r.get("y_depth_ratio"), errors="coerce")
     if pd.notna(y):
-        v["y1" if y > Y_MIN else "y0" if y < Y_MAX else "y1"] += 1 if (y > Y_MIN or y < Y_MAX) else 0
+        v["y1" if y > y_present_min else "y0" if y < y_absent_max else "y1"] += 1 if (y > y_present_min or y < y_absent_max) else 0
     low = str(r.get("reliability", "")).lower() == "low"
     for col, hi, lo in (("xist_high", "x2", "x1"), ("y_high", "y1", "y0")):
         s = str(r.get(col, "")).lower()
@@ -37,17 +39,18 @@ def _votes(r: pd.Series) -> dict[str, int]:
     return v
 
 
-def flag(sex: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
+def flag(sex: pd.DataFrame, sheet: pd.DataFrame, **sex_cuts) -> pd.DataFrame:
     """sex: the per-file sex tables of all modalities (sample, x_het_ratio, y_depth_ratio, xist_high, y_high where present).
     Returns one row per flagged individual: individual, karyotype, confidence, evidence. Confidence is "high" when the Y comes from a DNA
-    file or from two or more files, otherwise "low": a Y signal in a single RNA file can also come from a mixed (contaminated) RNA."""
+    file or from two or more files, otherwise "low": a Y signal in a single RNA file can also come from a mixed (contaminated) RNA.
+    sex_cuts: x_het_male_max, x_het_female_min, y_present_min, y_absent_max (defaults: the cuts of dna.dna_sex)."""
     m = sex.merge(sheet[["sample", "individual", "modality"]], on="sample", how="inner")
     rows = []
     for ind, g in m.groupby("individual"):
         tot = {"x2": 0, "x1": 0, "y1": 0, "y0": 0}
         files, y_files, y_dna = set(), set(), False
         for _, r in g.iterrows():
-            for k, n in _votes(r).items():
+            for k, n in _votes(r, **sex_cuts).items():
                 tot[k] += n
                 if n:
                     files.add(r["sample"])
@@ -67,12 +70,15 @@ def flag(sex: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["individual", "karyotype", "confidence", "evidence"])
 
 
-NON_PAR_HG19 = (2_699_521, 154_931_043)   # PAR1 60,001-2,699,520 and PAR2 154,931,044-155,260,560 excluded (GRCh38 non-PAR: 2,781,480-155,701,382)
+# chrX without the pseudo-autosomal regions. hg19: PAR1 60,001-2,699,520 and PAR2 154,931,044-155,260,560 excluded;
+# GRCh38: PAR1 10,001-2,781,479 and PAR2 155,701,383-156,030,895 excluded
+NON_PAR = {"hg19": (2_699_521, 154_931_043), "GRCh38": (2_781_480, 155_701_382)}
+NON_PAR_HG19 = NON_PAR["hg19"]
 
 
 def extra_x_origin(trio: pd.DataFrame, non_par: tuple[int, int] = NON_PAR_HG19, min_sites: int = 30) -> dict:
     """Origin of the extra X of an XXY-like child from the X genotypes of the trio (genotypes written 0/1, 1/1, ./. = no call).
-    trio: columns pos, child, mother, father, hg19 non-PAR sites. A caller that lists variants only (GATK) gives no 0/0: ./. is hom-ref OR not covered,
+    trio: columns pos, child, mother, father; sites outside non_par (NON_PAR[build], default hg19) are dropped. A caller that lists variants only (GATK) gives no 0/0: ./. is hom-ref OR not covered,
     so only the called side of each test carries weight.
 
       A  mother called 1/1, father no call: a child het here carries an allele the mother cannot give -> the father's X.

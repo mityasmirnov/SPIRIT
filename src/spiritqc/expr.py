@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 CALLS = ("MATCH", "AMBIGUOUS", "MISMATCH", "NOT_TESTABLE")
+T_DUPLICATE = 8.0  # robust z from both sides above which two files of different individuals are a possible duplicate (class 8)
 
 
 def read_matrix(path: str) -> pd.DataFrame:
@@ -75,7 +76,8 @@ def corr(a: pd.DataFrame, b: pd.DataFrame, min_features: int) -> tuple[pd.DataFr
 
 
 def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bool, log_b: bool, pcs: int | None = None, batch: dict | None = None, individual: dict | None = None,
-          min_features: int = 200, t_match: float = 4.0, t_mismatch: float = 2.0, condition: dict | None = None) -> pd.DataFrame:
+          min_features: int = 200, t_match: float = 4.0, t_mismatch: float = 2.0, condition: dict | None = None,
+          t_duplicate: float = T_DUPLICATE) -> pd.DataFrame:
     """Score expected pairs (columns sample_a, sample_b) and call each.
 
     z = (r_expected - median r of sample_a with all B samples) / (1.4826 * MAD of those r). Calls:
@@ -133,12 +135,11 @@ def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bo
     if b is a and individual is not None and n >= min_features:
         for g in (pd.Series(r.index, index=r.index).groupby(cond).groups.values() if cond else [r.index]):
             if not cond or len(g) > MIN_CONDITION_PARTNERS:
-                rows += duplicates(r.loc[g, g], individual, T_DUPLICATE, n, batch)
+                rows += duplicates(r.loc[g, g], individual, t_duplicate, n, batch)
     cols = ["sample_a", "sample_b", "n_features", "expected", "r", "z", "rank", "best_partner", "best_r", "call", "conflict"]
     return pd.DataFrame(rows, columns=cols)
 
 
-T_DUPLICATE = 8.0
 MIN_CONDITION_PARTNERS = 8   # same-condition partners a pair needs for a MISMATCH or a duplicate call
 
 

@@ -3,7 +3,7 @@ process SPIRITQC_RELATE {
     label 'process_single'
 
     conda "${moduleDir}/environment.yml"
-    container "ghcr.io/mityasmirnov/spiritqc:0.1.0"
+    container "ghcr.io/mityasmirnov/spiritqc:0.1.1dev-e5f302d"
 
     input:
     tuple val(meta), path(result), path(somalier_pairs)

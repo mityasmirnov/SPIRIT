@@ -10,7 +10,7 @@ readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Dmitrii Smirnov"}]
 requires-python = ">=3.10"
-dependencies = ["numpy", "pandas>=2", "pyarrow", "zstandard"]
+dependencies = ["numpy", "pandas>=2", "pyarrow", "zstandard", "scikit-learn"]
 
 [project.optional-dependencies]
 test = ["pytest"]

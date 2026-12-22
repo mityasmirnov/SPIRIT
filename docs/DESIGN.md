@@ -21,7 +21,7 @@ Every expected pair gets one call:
 A missing modality is a coverage gap, not an error. SPIRIT reports swaps by type (for example RNA↔protein, DNA↔RNA, or RNA
 from a relative): a MISMATCH whose best partner is another sample of the study is reported with that partner.
 
-The nine conflict classes are listed in the README.
+The twelve conflict classes are listed in the README; 8, 9, 11 and 12 are checks, never failures.
 
 ## Pipeline layout
 

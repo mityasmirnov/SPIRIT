@@ -161,3 +161,52 @@ def genotype_vcf(st: dict, outdir: str, n_auto: int = 6000, n_x: int = 600, n_y:
                 cells.append(f"{'0/0' if na == 0 else '0/1' if na == 1 else '1/1'}:{ad[0]},{ad[1]}:{d}")
             v.write(f"{c}\t{p}\t.\t{ref}\t{alt[k]}\t50\tPASS\t.\tGT:AD:DP\t" + "\t".join(cells) + "\n")
     # ponytail: X / Y sites carry no pseudo-autosomal region; enough for a sex and identity smoke test
+
+
+def dnaprot_study(n_persons: int = 150, n_genes: int = 100, sites_per_gene: int = 8, effect_share: float = 0.7, seed: int = 3) -> dict:
+    """Synthetic DNA-protein study: dosages at sites inside genes, protein z of each gene = cis effect of its lead site +
+    noise (a share of the genes), a few rare loss alleles, two plexes. Returns the pieces `dnaprot.prepare` takes."""
+    rng = np.random.default_rng(seed)
+    n_sites = n_genes * sites_per_gene
+    geno = rng.binomial(2, rng.uniform(0.25, 0.5, n_sites), (n_persons, n_sites)).astype(np.int8)
+    geno[rng.random(geno.shape) < 0.03] = -1
+    genes = [f"G{g:03d}" for g in range(n_genes)]
+    site_gene = pd.DataFrame({"site": np.arange(n_sites), "gene": np.repeat(genes, sites_per_gene)})
+    z = rng.normal(0, 0.7, (n_persons, n_genes))
+    has_effect = rng.random(n_genes) < effect_share
+    for g in np.flatnonzero(has_effect):
+        d = geno[:, g * sites_per_gene].astype(float)
+        d[d < 0] = 1.0
+        z[:, g] += (1.0 + 0.5 * rng.random()) * (d - d.mean())
+    lof = []
+    for i in rng.choice(n_persons, 12, replace=False):
+        g = int(rng.integers(0, n_genes))
+        z[i, g] -= 3.0
+        lof.append((f"D{i:03d}", genes[g], 0))
+    dna = [f"D{i:03d}" for i in range(n_persons)]
+    prot = [f"P{i:03d}" for i in range(n_persons)]
+    plex = np.where(np.arange(n_persons) % 2 == 0, "plex1", "plex2")
+    return {"geno": geno, "samples": dna, "site_gene": site_gene,
+            "gene_z": pd.DataFrame(z, index=prot, columns=genes), "peptide_z": None,
+            "lof": pd.DataFrame(lof, columns=["dna", "gene", "hom"]),
+            "persons": pd.DataFrame({"dna": dna, "proteome": prot, "plex": plex}),
+            "proteomes": pd.DataFrame({"proteome": prot, "plex": plex, "proteins_quantified": 8000, "qc_pass": True})}
+
+
+def write_dnaprot(outdir: str, seed: int = 3) -> None:
+    """Test data for the pipeline option: prepared inputs, a fitted model and a samplesheet; two persons carry a swapped
+    proteome label (individual of D000 / D001 point to each other's proteome)."""
+    from pathlib import Path
+    from . import dnaprot
+    out = Path(outdir)
+    out.mkdir(parents=True, exist_ok=True)
+    st = dnaprot_study(n_persons=80, n_genes=140, seed=seed)
+    dnaprot.prepare(str(out / "prepared"), **st)
+    P = dnaprot.Prepared(str(out / "prepared"))
+    dnaprot.fit(P, dnaprot.cv_pairs(P, seeds=(46, 47), log=lambda *a: None), str(out / "model"))
+    rows = []
+    for i, (d, p) in enumerate(zip(st["samples"], st["persons"].proteome)):
+        ind = f"I{i:03d}"
+        prot = {"D000": "P001", "D001": "P000"}.get(d, p)  # the swap
+        rows += [f"{d},{ind},,,,,dna,run1,,", f"{prot},{ind},,,,,protein,run1,,"]
+    (out / "samplesheet.csv").write_text("sample,individual,family,father,mother,sex,modality,batch,file,index\n" + "\n".join(rows) + "\n")

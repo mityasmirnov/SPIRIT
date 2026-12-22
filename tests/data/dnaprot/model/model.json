@@ -1,0 +1,28 @@
+{
+ "features": [
+  "A_gene_llr_zd",
+  "A_gene_llr_zp",
+  "C_peptide_llr_zd",
+  "C_peptide_llr_zp",
+  "B_lof_negz_hom",
+  "B_lof_negz_het"
+ ],
+ "coef": [
+  2.532938533143916,
+  2.540674226513044,
+  0.0,
+  0.0,
+  0.0,
+  0.24748652780330208
+ ],
+ "intercept": -8.78987942971291,
+ "T_match": -1.9591661090186594,
+ "T_mismatch": 4.887231900533158,
+ "margin": 2.0,
+ "min_loci": 50,
+ "persons": 80,
+ "routes": {
+  "A_gene": 89,
+  "C_peptide": 0
+ }
+}

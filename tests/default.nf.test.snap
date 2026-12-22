@@ -124,7 +124,7 @@
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
                 "multiqc_spirit_pair_checks.txt:md5,b784e79612d903b1932b74bc7d8c1e54",
                 "multiqc_spirit_pedigree_review.txt:md5,bf198b973c5308b5e0a8358c2fe6eb14",
-                "multiqc_spirit_sample_verdict.txt:md5,c4d340070f967a99b1ee13d0a788a924",
+                "multiqc_spirit_sample_verdict.txt:md5,cf1796764a6abd72b5fa4e899fef46be",
                 "DNA_SYN00.somalier:md5,3e097454b4139b87d56426696cf07f58",
                 "DNA_SYN01.somalier:md5,e518a036b4000a160d38d2ecc379f200",
                 "DNA_SYN02.somalier:md5,acec8dd10a68bf72ab4babb573b6d89d",
@@ -152,10 +152,10 @@
                 "spirit.pairs.tsv:md5,b3b49c0467c44458fe871f6cde97e044",
                 "spirit.samples.tsv:md5,47e5486dfaf3ac653b2a803adb28ef37",
                 "protein_protein.expr_pairs.tsv:md5,3371783910b81e9c345285b15a89f14e",
-                "protein_sex.expr_sex.tsv:md5,35249c1e814322e39fd6bfed08c1b3ed",
+                "protein_sex.expr_sex.tsv:md5,636f42c73ba39bd2831e2a5d7dc2ccaa",
                 "rna_protein.expr_pairs.tsv:md5,6c2470279d2544bf1d9ae3d1bf771f51",
                 "rna_rna.expr_pairs.tsv:md5,37ba446891b3e43e2eaf9f5ceb8a8f24",
-                "rna_sex.expr_sex.tsv:md5,624b60c4827d09c8449eac92b2f0af2e",
+                "rna_sex.expr_sex.tsv:md5,bea773fe84ed94e4f3de4925e68da491",
                 "spirit.dna_pairs.tsv:md5,7b73bdbb22cb9a313fcdbc9054b35b51",
                 "spirit.dna_sex.tsv:md5,19cd62d3a039aad18ac8e4b77e3b6be2",
                 "spirit.pairs.tsv:md5,5c1786be8e8954c6fa91aa87476ecc79",
@@ -164,11 +164,11 @@
                 "spirit.pedigree_review.tsv:md5,788175fa30ca066ff041e32f2b4da89f",
                 "spirit.pedigree_review_mqc.tsv:md5,ad289af335cc2c874cd914f2a074c21e",
                 "spirit.plink2_king.pairs.tsv:md5,eca7fd278dc909b069a19188d602855a",
-                "spirit.samples.tsv:md5,ef85f7dc558e5b77cf92d76103b55b1e",
-                "spirit.samples_mqc.tsv:md5,600bd051a6c9f56c9106a06c765df48a"
+                "spirit.samples.tsv:md5,aa87bd7dbcce99cdbb4741e3dd7d91ec",
+                "spirit.samples_mqc.tsv:md5,aaa1d5a482cb9c0f3f4b8f0abf7cc6da"
             ]
         ],
-        "timestamp": "2026-12-16T18:24:19.804197846",
+        "timestamp": "2026-12-18T00:39:39.267233881",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

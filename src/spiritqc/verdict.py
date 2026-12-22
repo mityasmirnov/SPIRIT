@@ -3,10 +3,29 @@ from __future__ import annotations
 
 import pandas as pd
 
+from . import karyotype
 from .dna import CONFLICTS
 
 ORDER = {"MISMATCH": 0, "AMBIGUOUS": 1, "MATCH": 2, "NOT_TESTABLE": 3}
-CHECK_ONLY = {8, 9}  # weaker evidence (expression duplicate, protein sex): a check, never a failure
+CHECK_ONLY = {8, 9, 11, 12}  # weaker evidence (expression duplicate, protein sex): a check, never a failure
+
+
+def _bridge(pairs: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
+    """Consensus across edges: a DNA-protein MISMATCH of an individual whose DNA-RNA pair and RNA-protein pair both MATCH contradicts them (two matches
+    imply the third) and the DNA-protein score is the weakest of the three: it becomes AMBIGUOUS with conflict 12, a check for the curator."""
+    if "pair_type" not in pairs or pairs.empty:
+        return pairs
+    ind = dict(zip(sheet["sample"], sheet.individual))
+    pt = pairs.pair_type.fillna("").astype(str).str.upper()
+    who = pairs.sample_a.map(ind)
+    dr = set(who[pt.str.startswith("DNA-RNA") & pairs.call.eq("MATCH")])
+    rp = set(who[pt.str.startswith("RNA-PROTEIN") & pairs.call.eq("MATCH")])
+    bad = pt.eq("DNA-PROTEIN") & pairs.call.eq("MISMATCH") & who.isin(dr & rp)
+    if bad.any():
+        pairs = pairs.copy()
+        pairs.loc[bad, "call"] = "AMBIGUOUS"
+        pairs.loc[bad, "conflict"] = 12
+    return pairs
 
 
 def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestry: pd.DataFrame | None,
@@ -14,6 +33,7 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
     """Per sample: worst call over its expected pairs (or NOT_TESTABLE without pairs), predicted sex of this file and
     of every modality of the individual (concordance), contamination estimates (DNA: somalier CHARR, and VerifyBamID2 FREEMIX when run), conflict list. Status: fail on a MISMATCH or a conflict, check on AMBIGUOUS or contamination."""
     pairs = pairs.assign(conflict=pairs.get("conflict"))  # expression checks have calls, no DNA conflict class
+    pairs = _bridge(pairs, sheet)
     long = pd.concat([pairs.rename(columns={"sample_a": "sample"}), pairs.rename(columns={"sample_b": "sample"})])
     low = sex.get("reliability", pd.Series("high", index=sex.index)).eq("low")
     # a low-reliability sex call (protein) never makes a hard conflict: its discrepancies become class 9 (check)
@@ -34,10 +54,20 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
     off = lk.individual.map(consensus).fillna("").ne("") & lk.individual.map(consensus).ne(lk.sex_predicted)
     conf.append(lk.loc[off, ["sample"]].assign(conflict=9))
     conf = pd.concat(conf).dropna()
+    # a karyotype pattern (XXY-like, X0-like) explains the sex disagreements of that individual: they become one check
+    kar = karyotype.flag(sex, sheet)
+    kar_of = {r.individual: f"{r.karyotype} ({r.confidence} confidence)" for r in kar.itertuples()}
+    if len(kar):
+        ks = sheet.loc[sheet.individual.isin(kar.individual), "sample"]
+        conf = conf[~(conf["sample"].isin(ks) & conf.conflict.isin([5, 7, 9]))]
+        conf = pd.concat([conf, pd.DataFrame({"sample": ks, "conflict": 11})])
     rows = []
     for r in sheet.itertuples():
         mine = long[long["sample"] == r.sample]
         calls = sorted(mine.call, key=ORDER.get)
+        # a DNA-protein score confirms only part of the correct pairs: AMBIGUOUS there is no reason for a check
+        weak = mine.get("pair_type", pd.Series("", index=mine.index)).eq("DNA-PROTEIN") & mine.call.eq("AMBIGUOUS")
+        status_calls = set(mine.loc[~weak, "call"])
         # MISMATCH rows of a duplicate pair (class 8) are checks; recorded-pair MISMATCHes fail
         own_calls = set(mine.loc[mine.conflict.ne(8) | mine.conflict.isna(), "call"])
         cs = sorted({int(c) for c in conf.loc[conf["sample"] == r.sample, "conflict"]})
@@ -51,12 +81,13 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
                      "identity": calls[0] if calls else "NOT_TESTABLE", "n_pairs": len(mine),
                      "sex_recorded": r.sex or "", "sex_predicted": sx.iloc[0] if len(sx) else "",
                      "sex_by_modality": by_ind.get(r.individual, ""),
+                     "karyotype_pattern": kar_of.get(r.individual, ""),
                      "contamination": cont.iloc[0] if len(cont) else None,
                      "freemix": fm,
                      "excess_heterozygosity": mixed,
                      "conflicts": "; ".join(CONFLICTS[c] for c in cs),
                      "status": "fail" if set(cs) - CHECK_ONLY or "MISMATCH" in own_calls
-                     else "check" if set(cs) & CHECK_ONLY or "AMBIGUOUS" in calls or contaminated or mixed else "pass"})
+                     else "check" if set(cs) & CHECK_ONLY or "AMBIGUOUS" in status_calls or contaminated or mixed else "pass"})
     return pd.DataFrame(rows)
 
 

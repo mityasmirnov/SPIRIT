@@ -18,10 +18,10 @@ Each check names its modality, its tool and whether it runs now (**yes**) or is 
 | Check | Modality | Method / tool | Runs |
 |---|---|---|---|
 | **Identity of recorded pairs** | DNA–DNA (exome, genome, repeats), array–DNA | somalier fingerprints: relatedness, IBS0, homozygous concordance | yes |
-| | DNA–RNA, RNA–RNA | somalier on RNA alignments (expressed common SNPs) | yes |
+| | DNA–RNA, RNA–RNA | somalier on RNA alignments (expressed common SNPs); DNA–RNA also from RNA variant calls (`spiritqc dna-rna`, no alignments) | yes |
 | | RNA–protein | correlation of standardised expression; the recorded partner must stand out | yes |
 | | RNA–RNA, protein–protein | the same correlation within one matrix (within one `condition`) | yes |
-| | DNA–protein | genotype against protein / peptide cis effects | planned |
+| | DNA–protein | genotype against protein / peptide cis effects and rare loss alleles; three-way call (MATCH / MISMATCH / AMBIGUOUS) against the best other proteome; needs a model fitted on your own matched DNA-proteome pairs (`spiritqc dnaprot-*`, option `--dnaprot_prepared` / `--dnaprot_model`) | yes (optional) |
 | **Duplicates** (two recorded individuals, one source) | DNA, array | somalier: relatedness ≈ 1 between different individuals | yes |
 | | RNA | somalier on RNA alignments (genotype); expression profile (mutual best partners across batches, a check) | yes |
 | | protein | expression profile (mutual best partners across batches, a check) | yes |
@@ -52,6 +52,9 @@ in the study, so a swap is shown together with its other half. Problems are also
 8. possible duplicate expression profile: two individuals' files are each other's best partner, strongly and across
    batches (a check; a shared genotype, class 2, confirms a duplicate);
 9. protein sex differs from the record or the other modalities (low reliability: a check, not a failure).
+10. DNA and proteome do not match (DNA-protein model; only the three-way MISMATCH, an AMBIGUOUS score is not a check).
+11. sex-chromosome pattern (possible XXY or X0): confirm by karyotype (a check).
+12. DNA-protein mismatch that contradicts matching DNA-RNA and RNA-protein pairs (a check).
 
 Each data file then gets a status: **fail** (a MISMATCH or a conflict of classes 1–7), **check** (AMBIGUOUS, classes 8 and 9,
 a possible mixture, or contamination above the threshold) or **pass**. Details: [docs/DESIGN.md](docs/DESIGN.md) and [docs/output.md](docs/output.md).
@@ -209,7 +212,23 @@ No patient or study data are part of this repository.
 
 ## Citation
 
-Please cite SPIRIT with the metadata in [CITATION.cff](CITATION.cff) (GitHub shows "Cite this repository").
+Please cite SPIRIT with the metadata in [CITATION.cff](CITATION.cff) (GitHub shows "Cite this repository"), or copy:
+
+> Smirnov D. SPIRIT: Sample Pairing, Identity, Relatedness and Integrity Testing (version 0.1.0) [software]. 2026.
+> https://github.com/mityasmirnov/SPIRIT
+
+```bibtex
+@software{smirnov_spirit_2026,
+  author  = {Smirnov, Dmitrii},
+  title   = {{SPIRIT}: Sample Pairing, Identity, Relatedness and Integrity Testing},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/mityasmirnov/SPIRIT},
+  license = {MIT}
+}
+```
+
+Use the version you ran (`spiritqc --version`, or the release tag). A persistent identifier (DOI) will be added with the first complete release.
 
 ### References
 

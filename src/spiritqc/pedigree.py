@@ -32,7 +32,7 @@ def individuals(sheet: pd.DataFrame, sex: pd.DataFrame | None) -> pd.DataFrame:
 
 
 def review(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame | None = None,
-           mixed: set | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+           mixed: set | None = None, same: float = dna.SAME, first: float = dna.FIRST) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Return (ped, review). pairs: somalier pairs (sample_a, sample_b, relatedness, ibs0, n) of DNA / array files."""
     ind = individuals(sheet, sex)
     mixed = mixed or set()
@@ -66,7 +66,7 @@ def review(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame | None = 
         if r.sample_a in mixed or r.sample_b in mixed:
             continue  # a possible mixture looks related to everyone
         a, b = s2i[r.sample_a], s2i[r.sample_b]
-        o = dna.observed(r.relatedness, r.ibs0 / max(r.n, 1), bl)
+        o = dna.observed(r.relatedness, r.ibs0 / max(r.n, 1), bl, same, first)
         obs[frozenset((a, b))] = (o, r.relatedness, r.ibs0 / max(r.n, 1))
     ev = lambda o, rel, f: f"{o}: relatedness {rel:.2f}, IBS0 fraction {f:.4f}"  # noqa: E731
 

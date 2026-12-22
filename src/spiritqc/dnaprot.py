@@ -24,6 +24,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import InputError
+
 SEEDS = (46, 47, 48)
 MIN_ABS_T = 4.0   # an association is kept if |t| >= 4 in the training persons
 MAX_ASSOC = 3000  # at most this many associations per route (largest |t|)
@@ -308,7 +310,7 @@ def heldout_three_way(S: pd.DataFrame, testable_of, margins=MARGINS) -> tuple[pd
 
 
 # ------------------------------------------------------------------ fit and score
-def fit(P: Prepared, cv: pd.DataFrame, out: str, min_loci: int = MIN_LOCI) -> dict:
+def fit(P: Prepared, cv: pd.DataFrame, out: str, min_loci: int = MIN_LOCI, margin: float = MARGINS[0]) -> dict:
     """Routes on all persons, the second-level logistic on the cross-validated pairs, final cuts. Writes a model
     directory (routes_*.parquet, model.json)."""
     from sklearn.linear_model import LogisticRegression
@@ -323,7 +325,7 @@ def fit(P: Prepared, cv: pd.DataFrame, out: str, min_loci: int = MIN_LOCI) -> di
     for name, K in routes.items():
         K.to_parquet(o / f"routes_{name}.parquet")
     spec = {"features": FEATURES, "coef": lr.coef_[0].tolist(), "intercept": float(lr.intercept_[0]), "T_match": t_match, "T_mismatch": t_mm,
-            "margin": MARGINS[0], "min_loci": min_loci, "persons": int(len(pers)), "routes": {k: int(len(v)) for k, v in routes.items()}}
+            "margin": margin, "min_loci": min_loci, "persons": int(len(pers)), "routes": {k: int(len(v)) for k, v in routes.items()}}
     (o / "model.json").write_text(json.dumps(spec, indent=1))
     return spec
 
@@ -351,11 +353,15 @@ def score(P: Prepared, model_dir: str, dna: list[str], proteomes: list[str], chu
     return O.drop(columns=["dna", "prot", "fold"])
 
 
-def call(O: pd.DataFrame, annotated: pd.DataFrame, proteomes: pd.DataFrame, model_dir: str, min_proteins: int | None = None) -> pd.DataFrame:
+def call(O: pd.DataFrame, annotated: pd.DataFrame, proteomes: pd.DataFrame, model_dir: str, min_proteins: int | None = None,
+         min_loci: int | None = None, margin: float | None = None) -> pd.DataFrame:
     """Three-way call of every recorded (annotated) DNA-proteome pair against the best other proteome of that DNA.
     annotated: dna_sample, proteome. proteomes: proteome, qc_pass, proteins_quantified. A pair is testable with at least
-    min_loci informative route-A loci, a proteome that passed QC and, if min_proteins is given, that many quantified proteins."""
+    min_loci informative route-A loci, a proteome that passed QC and, if min_proteins is given, that many quantified proteins.
+    min_loci and margin: None = the values stored in the model (model.json)."""
     spec, _ = load_model(model_dir)
+    min_loci = spec["min_loci"] if min_loci is None else min_loci
+    margin = spec["margin"] if margin is None else margin
     q = proteomes.drop_duplicates("proteome").set_index("proteome")
     a = annotated.merge(O, on=["dna_sample", "proteome"], how="left")
     best_other = O.merge(annotated, on="dna_sample", suffixes=("", "_rec"))
@@ -364,8 +370,8 @@ def call(O: pd.DataFrame, annotated: pd.DataFrame, proteomes: pd.DataFrame, mode
     ok = q.qc_pass.reindex(a.proteome).fillna(False).astype(bool).to_numpy().copy()
     if min_proteins is not None:
         ok &= (q.proteins_quantified.reindex(a.proteome).to_numpy() >= min_proteins)
-    a["testable"] = (a.A_gene_n >= spec["min_loci"]).to_numpy() & ok
-    a["call"] = decide(a.score, a.score_best_other, a.testable, spec["T_match"], spec["T_mismatch"], spec["margin"])
+    a["testable"] = (a.A_gene_n >= min_loci).to_numpy() & ok
+    a["call"] = decide(a.score, a.score_best_other, a.testable, spec["T_match"], spec["T_mismatch"], margin)
     return a[["dna_sample", "proteome", "score", "score_best_other", "A_gene_n", "testable", "call"]]
 
 
@@ -392,6 +398,9 @@ def read_vcf_dosage(vcf: str, keep: set[tuple[str, int]]) -> tuple[np.ndarray, l
                 continue
             cols.append(np.fromiter((_GT.get(x[:3], -1) for x in t[9:]), np.int8, count=len(samples)))
             sites.append(key)
+    if not samples or not cols:
+        raise InputError(f"{vcf}: " + ("the VCF has no sample columns" if not samples else
+                         f"none of the {len(keep)} requested sites is in the VCF (chromosome names are compared without 'chr')"))
     return np.stack(cols, axis=1), samples, sites
 
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from . import karyotype
+from . import InputError, karyotype
 from .dna import CONFLICTS
 
 ORDER = {"MISMATCH": 0, "AMBIGUOUS": 1, "MATCH": 2, "NOT_TESTABLE": 3}
@@ -30,9 +30,15 @@ def _bridge(pairs: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
 
 def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestry: pd.DataFrame | None,
             max_contamination: float = 0.03, freemix: dict | None = None,
-            protein_sex_min_males: int = 20, protein_sex_max_male_share: float = 0.10) -> pd.DataFrame:
+            protein_sex_min_males: int = 20, protein_sex_max_male_share: float = 0.10, sex_cuts: dict | None = None) -> pd.DataFrame:
     """Per sample: worst call over its expected pairs (or NOT_TESTABLE without pairs), predicted sex of this file and
-    of every modality of the individual (concordance), contamination estimates (DNA: somalier CHARR, and VerifyBamID2 FREEMIX when run), conflict list. Status: fail on a MISMATCH or a conflict, check on AMBIGUOUS or contamination."""
+    of every modality of the individual (concordance), contamination estimates (DNA: somalier CHARR, and VerifyBamID2 FREEMIX when run), conflict list. Status: fail on a MISMATCH or a conflict, check on AMBIGUOUS or contamination.
+    sex_cuts: the DNA X / Y cuts of the karyotype screen (karyotype.flag), default as dna.dna_sex."""
+    if "call" not in pairs:
+        raise InputError(f"a pair table has no 'call' column (columns: {list(pairs.columns)})")
+    bad = sorted({str(c) for c in pairs.call} - set(ORDER))
+    if bad:
+        raise InputError(f"unknown call in a pair table: {bad} (one of {list(ORDER)})")
     pairs = pairs.assign(conflict=pairs.get("conflict"))  # expression checks have calls, no DNA conflict class
     pairs = _bridge(pairs, sheet)
     long = pd.concat([pairs.rename(columns={"sample_a": "sample"}), pairs.rename(columns={"sample_b": "sample"})])
@@ -66,8 +72,11 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
         & ~(uncalibrated & lk.individual.map(consensus).eq("male") & lk.sex_predicted.eq("female"))
     conf.append(lk.loc[off, ["sample"]].assign(conflict=9))
     conf = pd.concat(conf).dropna()
+    bad = sorted({str(c) for c in conf.conflict if pd.to_numeric(c, errors="coerce") not in CONFLICTS})
+    if bad:
+        raise InputError(f"unknown conflict class in a pair, sex or ancestry table: {bad} (known classes: {sorted(CONFLICTS)})")
     # a karyotype pattern (XXY-like, X0-like) explains the sex disagreements of that individual: they become one check
-    kar = karyotype.flag(sex, sheet)
+    kar = karyotype.flag(sex, sheet, **(sex_cuts or {}))
     kar_of = {r.individual: f"{r.karyotype} ({r.confidence} confidence)" for r in kar.itertuples()}
     if len(kar):
         ks = sheet.loc[sheet.individual.isin(kar.individual), "sample"]

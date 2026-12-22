@@ -91,7 +91,7 @@ def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bo
     elif pcs > min(a.shape[1], b.shape[1]) // 4:   # removing most of the rank removes the signal too
         import warnings
         pcs = min(a.shape[1], b.shape[1]) // 4
-        warnings.warn(f"pcs capped at {pcs} (a quarter of the samples)")
+        warnings.warn(f"pcs capped at {pcs} (samples // 4)")
     za = remove_pcs(center_batches(standardise(a, log_a), batch), pcs)
     zb = za if b is a else remove_pcs(center_batches(standardise(b, log_b), batch), pcs)
     r, n = corr(za, zb, min_features)

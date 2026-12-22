@@ -25,6 +25,7 @@ nextflow_pipeline {
             assert workflow.trace.tasks().findAll { t -> t.name.contains('BCFTOOLS_MPILEUP') }.size() == 2
             def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
             assert rows.size() == 3        // header + the two samples
+            assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/spirit_software_mqc_versions.yml")).match()
         }
     }
 }

@@ -111,9 +111,9 @@ def pair_calls(pairs: pd.DataFrame, sheet: pd.DataFrame, min_sites: int = 300, m
 
 def dna_sex(samples: pd.DataFrame) -> pd.DataFrame:
     """Sex from X heterozygosity relative to the autosomes and, where depth exists, Y depth relative to autosomes."""
-    d = samples.copy()
     num = ["n_het", "n_hom_ref", "n_hom_alt", "X_het", "X_n", "Y_depth_mean", "Y_n", "depth_mean"]
-    d[num] = d[num].apply(pd.to_numeric, errors="coerce")
+    # build numeric columns anew (assigning into string columns keeps them strings with pandas >= 3); a column that somalier did not write is missing
+    d = samples.assign(**{c: pd.to_numeric(samples[c] if c in samples else pd.Series(np.nan, index=samples.index), errors="coerce") for c in num})
     auto_het = d.n_het / (d.n_het + d.n_hom_ref + d.n_hom_alt)
     x_het = (d.X_het / d.X_n) / auto_het
     y = d.Y_depth_mean / d.depth_mean

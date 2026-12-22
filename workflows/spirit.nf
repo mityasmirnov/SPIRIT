@@ -96,7 +96,7 @@ workflow SPIRIT {
             // VCFs: the common SNPs only; alignments: genotypes called at the same sites
             BCFTOOLS_VIEW_SITES(ch_dna_geno.vcf, [], sites_file, [])
             BCFTOOLS_MPILEUP(ch_dna_geno.aln.map { meta, aln, _index -> [ meta, aln, sites_file, sites_file ] },
-                             fasta.combine(fai).map { m, f, _m2, i -> [ m, f, i ] }, false)
+                             fasta.combine(fai).map { m, f, _m2, i -> [ m, f, i ] }.first(), false)
             def ch_geno = BCFTOOLS_VIEW_SITES.out.vcf.join(BCFTOOLS_VIEW_SITES.out.index)
                 .mix(BCFTOOLS_MPILEUP.out.vcf.join(BCFTOOLS_MPILEUP.out.index))
             def ch_geno_list = ch_geno.map { _meta, v, i -> [ v, i ] }.collect(flat: false)

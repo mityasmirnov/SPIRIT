@@ -1,0 +1,30 @@
+nextflow_pipeline {
+
+    name "Several alignments are each genotyped (BCFTOOLS_MPILEUP runs once per file)"
+    script "../main.nf"
+    tag "pipeline"
+    tag "alignments"
+
+    test("two alignments give two genotyped samples") {
+        config "./verifybamid.config"
+
+        when {
+            params {
+                outdir         = "$outputDir"
+                input          = "${projectDir}/tests/data/mpileup_two_alignments.csv"
+                fasta          = 'https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/genome/genome.fasta'
+                somalier_sites = "${projectDir}/tests/data/sites_snv_chr22.vcf.gz"
+                rna_matrix     = null
+                protein_matrix = null
+            }
+        }
+
+        then {
+            assert workflow.success
+            // one task per alignment: a value-channel fasta must not limit the process to one run
+            assert workflow.trace.tasks().findAll { t -> t.name.contains('BCFTOOLS_MPILEUP') }.size() == 2
+            def rows = path("$outputDir/spiritqc/spirit.samples.tsv").readLines()
+            assert rows.size() == 3        // header + the two samples
+        }
+    }
+}

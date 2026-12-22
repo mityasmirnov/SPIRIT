@@ -3,7 +3,7 @@ process SPIRITQC_DNAPROT {
     label 'process_medium'
 
     conda "${moduleDir}/environment.yml"
-    container "ghcr.io/mityasmirnov/spiritqc:0.1.1dev-2e1fc7f"
+    container "ghcr.io/mityasmirnov/spiritqc:0.1.1dev-e5f302d"
 
     input:
     tuple val(meta), path(prepared), path(model)

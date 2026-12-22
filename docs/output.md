@@ -29,7 +29,7 @@ The directories listed below will be created in the results directory after the 
   - `spirit.dna_sex.tsv`: per DNA / array file: `x_het_ratio` (X heterozygosity relative to the autosomes; about 0 in
     males, about 1 in females), `y_depth_ratio` (Y depth relative to the autosomes), `sex_predicted`, `sex_recorded`,
     `contamination` (CHARR), `conflict` (class 5).
-  - `spirit.ancestry.tsv`: predicted and recorded ancestry, `conflict` (class 6).
+  - `spirit.ancestry.tsv`: predicted and recorded ancestry, `call_rate` (share of the ancestry sites with a genotype) and `conflict` (class 6). A file below `--min-call-rate` (default 0.8) is `NOT_TESTABLE`: exome-only genotypes make the classifier drift to the majority population.
 
 </details>
 
@@ -67,7 +67,7 @@ The directories listed below will be created in the results directory after the 
     all other samples; `rank`: rank of the recorded partner; `best_partner`, `best_r`: the best-correlated sample;
     `n_features`: shared genes used; `call`.
   - `<modality>_sex.expr_sex.tsv`: `sex_score` (chrY level minus XIST level, standardised), `sex_predicted`,
-    `sex_recorded`, `conflict` (class 5).
+    `sex_recorded`, `conflict` (class 5), and `y_high`, `xist_high` (yes / no: chrY genes and XIST called on their own, the input of the karyotype screen).
 
 </details>
 
@@ -80,7 +80,8 @@ The directories listed below will be created in the results directory after the 
   has none), `n_pairs`, `sex_recorded`, `sex_predicted`, `sex_by_modality` (predicted sex of every modality of the
   individual, for the cross-modality concordance), `contamination` (somalier CHARR), `freemix` (VerifyBamID2, when run), `conflicts` (in words) and `status`
   (fail, check or pass).
-- `spiritqc/spirit.pairs.tsv`: all pair rows of all checks together.
+- `spiritqc/spirit.pairs.tsv`: all pair rows of all checks together (also `DNA-PROTEIN` rows from the DNA-protein option and `DNA-RNA genotype` rows from `spiritqc dna-rna`).
+- `karyotype_pattern` (in `spirit.samples.tsv`): `XXY-like` or `X0-like` with a confidence (high: the Y evidence comes from a DNA file or two or more files; low: a single RNA file, which can also be a mixed sample), empty otherwise. The screen needs votes from at least two files of the individual.
 - `spiritqc/*_mqc.tsv`: the same two tables for MultiQC.
 
 </details>
@@ -88,7 +89,8 @@ The directories listed below will be created in the results directory after the 
 Conflict classes: 1 same individual, different genotype; 2 different individuals, same genotype; 3 recorded parent and
 child not first-degree; 4 first-degree relatives across families; 5 molecular sex differs from the recorded sex;
 6 genetic ancestry differs from the record; 7 molecular sex differs between DNA and RNA of one individual;
-8 possible duplicate expression profile (check); 9 protein sex differs (low reliability; status check).
+8 possible duplicate expression profile (check); 9 protein sex differs (low reliability; status check);
+10 DNA and proteome do not match (DNA-protein option); 11 sex-chromosome pattern, possible XXY or X0 (check); 12 DNA-protein mismatch that contradicts matching DNA-RNA and RNA-protein pairs (check).
 
 ### MultiQC
 

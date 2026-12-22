@@ -32,7 +32,7 @@ Each check names its modality, its tool and whether it runs now (**yes**) or is 
 | **Ancestry** | DNA, array, RNA | somalier ancestry: projection onto the labelled 1000 Genomes panel | yes (with a reference panel) |
 | | DNA | PCA projection onto 1000 Genomes / HGDP (plink2) | planned |
 | | DNA | gnomAD ancestry classifier, run as published | planned |
-| | protein | ancestry from protein levels (cis effects) | planned |
+| | protein | ancestry from protein levels | not applicable until a truth set exists (owner 2026-12-22) |
 | **Relatedness and pedigree** | DNA, array | relationships from relatedness + IBS0, against the recorded parents and families; tool selectable with `--relatedness_tool`: KING-robust in plink2 (default), akt kin, plink 1.9 `--genome`, peddy, somalier | yes |
 | **Pedigree curation** | DNA, array, sex calls | curated PED file for drawing tools, and a review table of suggested corrections | yes |
 | **Contamination** | DNA | excess heterozygosity (possible mixture); somalier CHARR | yes |

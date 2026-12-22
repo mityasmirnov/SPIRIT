@@ -68,3 +68,10 @@ that says nothing. SPIRIT therefore applies the check of a **recorded-male, call
 `protein sex not calibrated in this matrix (N recorded males, X % called male): male-recorded / female-called check not applied` in the `notes` column of
 `spirit.samples.tsv`. This is **check not applicable, not sex confirmed**: the absence of a check is not a pass. The other direction (recorded female, called male) is always checked.
 A leave-one-plex-out calibration of the call is the planned replacement of this rule.
+
+## Decisions (owner, 2026-12-22)
+
+- **Protein ancestry: not applicable** until a truth set (proteomes with known genetic ancestry) exists. SPIRIT does not predict ancestry from protein levels; DNA ancestry (somalier, PCA, gnomAD classifier) is the ancestry check.
+- **Compiled kernel (Rust): not adopted.** A measured comparison of a Rust (PyO3) kernel with numba and with vectorised numpy found no hot spot that numpy and pandas fixes do not remove, at a real packaging cost
+  (wheels per platform, containers without a compiler). It is re-profiled after the numpy fixes and revisited only if the association scan still dominates a recurring step or real VCF ingest takes more than about ten minutes;
+  then as an optional extra with a pure-Python fallback and a 1e-9 parity test.

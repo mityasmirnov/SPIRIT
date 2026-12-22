@@ -224,6 +224,11 @@
                     ],
                     "description": "Tool for the relationships between DNA / array files. Default: KING-robust in plink2 (robust to population structure, fast). Others: akt kin (KING-robust), plink 1.9 --genome, peddy, somalier. Every tool's output is read into one pair table, and the same SPIRIT rules (IBS0 relative to the unrelated pairs) type the relationships. somalier is always used for sex, ancestry and pairs that involve RNA."
                 },
+                "dna_rna": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "RNA rows whose file is a variant-call VCF / BCF are compared with the DNA genotype matrix by `spiritqc dna-rna` (needs somalier_sites and a relatedness_tool other than somalier) and are not given to somalier. false: such files go to somalier like alignments."
+                },
                 "dnaprot_prepared": {
                     "type": "string",
                     "format": "directory-path",

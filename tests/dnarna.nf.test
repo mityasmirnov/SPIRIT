@@ -1,0 +1,50 @@
+nextflow_pipeline {
+
+    name "DNA-RNA identity from RNA variant calls on the synthetic study"
+    script "../main.nf"
+    tag "pipeline"
+    tag "dnarna"
+
+    test("the planted RNA swap is the only DNA-RNA MISMATCH") {
+
+        when {
+            // the sheet writes TESTDATA/ for tests/data (tests/data/make_dnarna.sh): the paths of this checkout are put in for the run
+            def sheet = new File("${launchDir}/dnarna_samplesheet.csv")
+            sheet.parentFile.mkdirs()
+            sheet.text = new File("${projectDir}/tests/data/dnarna/samplesheet.csv").text.replace('TESTDATA/', "${projectDir}/tests/data/")
+            params {
+                outdir = "$outputDir"
+                input  = "${launchDir}/dnarna_samplesheet.csv"
+            }
+        }
+
+        then {
+            assert workflow.success
+            def read = { f ->
+                def rows = path(f).readLines()
+                def header = rows[0].split('\t') as List
+                rows.drop(1).collect { line -> [header, line.split('\t', -1) as List].transpose().collectEntries() }
+            }
+            // 24 RNA variant-call files (23 VCF, 1 BCF) against the DNA of the same individual: the two swapped RNA files are MISMATCH
+            def pairs = read("$outputDir/spiritqc/spirit.dna_rna.pairs.tsv")
+            assert pairs.size() == 24
+            assert pairs.every { r -> r.pair_type == 'DNA-RNA genotype' }
+            assert pairs.findAll { r -> r.call == 'MISMATCH' }.collect { r -> r.sample_b }.toSet() == ['RNA_SYN20', 'RNA_SYN21'].toSet()
+            assert pairs.count { r -> r.call == 'MATCH' } == 22
+            // the BCF is converted once; the RNA variant calls are no somalier input (one extract: the DNA VCF)
+            assert workflow.trace.tasks().findAll { t -> t.name.contains('BCFTOOLS_VIEW_RNA') }.size() == 1
+            assert workflow.trace.tasks().findAll { t -> t.name.contains('SOMALIER_EXTRACT') }.size() == 1
+            // -profile test alone: 63 pass, 3 check, 10 fail. Here the DNA files of the two swapped RNA files fail as well.
+            def table = read("$outputDir/spiritqc/spirit.samples.tsv")
+            assert table.size() == 76
+            assert table.count { r -> r.status == 'pass' } == 61
+            assert table.findAll { r -> r.status == 'check' }.collect { r -> r.sample }.toSet() == ['PROT_SYN23', 'RNA_SYN22', 'PROT_SYN22'].toSet()
+            assert table.findAll { r -> r.status == 'fail' }.collect { r -> r.sample }.toSet() == [
+                'RNA_SYN20', 'RNA_SYN21', 'PROT_SYN20', 'PROT_SYN21', 'DNA_SYN20', 'DNA_SYN21',   // RNA swap, now also seen against the DNA
+                'RNA_SYN01', 'PROT_SYN01', 'PROT_SYN01_rep',                                     // replicate from another individual
+                'RNA_SYN23',                                                                     // recorded-sex error
+                'DNA_SYN22', 'DNA_SYN23'                                                         // DNA mix-up
+            ].toSet()
+        }
+    }
+}

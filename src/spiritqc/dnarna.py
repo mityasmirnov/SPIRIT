@@ -21,6 +21,8 @@ _GT = {"0/0": 0, "0|0": 0, "0/1": 1, "1/0": 1, "0|1": 1, "1|0": 1, "1/1": 2, "1|
 
 
 def _open(path: str):
+    if str(path).endswith(".bcf"):
+        raise SystemExit(f"{path}: BCF is not read by spiritqc dna-rna; convert it first (bcftools view -Oz), as the pipeline does")
     return gzip.open(path, "rt") if str(path).endswith(".gz") else open(path)
 
 

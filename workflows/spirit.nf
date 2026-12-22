@@ -15,8 +15,10 @@ include { SPIRITQC_VERDICT       } from '../modules/local/spiritqc/verdict/main'
 include { SPIRITQC_PEDIGREE      } from '../modules/local/spiritqc/pedigree/main'
 include { SPIRITQC_RELATE        } from '../modules/local/spiritqc/relate/main'
 include { SPIRITQC_DNAPROT       } from '../modules/local/spiritqc/dnaprot/main'
+include { SPIRITQC_DNA_RNA       } from '../modules/local/spiritqc/dnarna/main'
 include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_SITES     } from '../modules/nf-core/bcftools/view/main'
 include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_AUTOSOMES } from '../modules/nf-core/bcftools/view/main'
+include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_RNA       } from '../modules/nf-core/bcftools/view/main'
 include { BCFTOOLS_MPILEUP       } from '../modules/nf-core/bcftools/mpileup/main'
 include { BCFTOOLS_MERGE         } from '../modules/nf-core/bcftools/merge/main'
 include { PLINK2_KING            } from '../modules/local/plink2/king/main'
@@ -58,8 +60,12 @@ workflow SPIRIT {
     // Genotype checks (DNA-DNA, DNA-RNA, RNA-RNA, array-DNA): somalier fingerprints from every alignment / VCF.
     // A multi-sample VCF listed on several rows is extracted once.
     //
+    // RNA variant calls (VCF / BCF) list only the sites with an alternative allele, so they are no somalier input: with a DNA
+    // genotype matrix (any relatedness tool but somalier) they are compared with the DNA by `spiritqc dna-rna` instead.
+    def rna_calls = params.dna_rna && params.somalier_sites && params.relatedness_tool != 'somalier'
     def ch_genotype_files = ch_samplesheet
         .filter { _meta, gfile, _index -> gfile }
+        .filter { meta, gfile, _index -> !rna_calls || meta.modality != 'rna' || gfile.name ==~ /.*\.(bam|cram)$/ }
         .map { _meta, gfile, index -> [ gfile, index ] }
         .unique()
         .map { gfile, index -> [ [ id: gfile.name.replaceAll(/\.(bam|cram|vcf\.gz|bcf)$/, '') ], gfile, index ] }
@@ -106,6 +112,26 @@ workflow SPIRIT {
                            [ [:], [], [] ])
             def ch_mat = ch_matrix.one.map { l -> [ [ id: 'matrix' ], l[0][0], l[0][1] ] }
                 .mix(BCFTOOLS_MERGE.out.vcf.join(BCFTOOLS_MERGE.out.index))
+            //
+            // DNA-RNA identity from RNA variant calls: every RNA VCF / BCF of the sheet against the DNA genotype matrix
+            //
+            if (rna_calls) {
+                def ch_rna_calls = ch_samplesheet
+                    .filter { meta, gfile, _index -> meta.modality == 'rna' && gfile && gfile.name ==~ /.*\.(vcf\.gz|bcf)$/ }
+                    .map { _meta, gfile, index -> [ gfile, index ] }
+                    .unique()
+                    .map { gfile, index -> [ [ id: gfile.name.replaceAll(/\.(vcf\.gz|bcf)$/, '') ], gfile, index ] }
+                    .branch { _meta, gfile, _index ->
+                        bcf: gfile.name.endsWith('.bcf')
+                        vcf: true
+                    }
+                BCFTOOLS_VIEW_RNA(ch_rna_calls.bcf, [], [], [])  // spiritqc reads VCF text: <name>.bcf becomes <name>.vcf.gz
+                def ch_rna_vcfs = ch_rna_calls.vcf.map { _meta, gfile, _index -> gfile }
+                    .mix(BCFTOOLS_VIEW_RNA.out.vcf.map { _meta, f -> f })
+                    .collect()
+                SPIRITQC_DNA_RNA(ch_mat.map { _meta, v, _i -> [ [ id: 'spirit' ], v ] }.combine(ch_rna_vcfs.map { l -> [ l ] }), ch_sheet)
+                ch_pairs = ch_pairs.mix(SPIRITQC_DNA_RNA.out.pairs.map { _meta, f -> f })
+            }
             BCFTOOLS_VIEW_AUTOSOMES(ch_mat, [], [], [])
             def ch_auto = BCFTOOLS_VIEW_AUTOSOMES.out.vcf.join(BCFTOOLS_VIEW_AUTOSOMES.out.index)
             def ch_result = channel.empty()

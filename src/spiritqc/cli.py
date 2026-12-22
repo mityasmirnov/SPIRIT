@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -144,9 +145,20 @@ def cmd_dnaprot_score(a):
         dnaprot.to_pairs(calls).to_csv(stem + ".pairs.tsv", sep="\t", index=False)
 
 
+def _vcf_stem(path: str) -> str:
+    return re.sub(r"\.(vcf|vcf\.gz|bcf)$", "", Path(str(path)).name)
+
+
 def cmd_dna_rna(a):
+    sheet = read_sheet(a.samplesheet)
+    if a.rna_dir and "file" in sheet:
+        # staged files (a pipeline task, or a local copy of files the sheet lists by URL): an RNA row takes the file of the same name in the
+        # directory; the extension may differ (a BCF of the sheet is staged as VCF). A row without a file there keeps its path.
+        staged = {_vcf_stem(f): str(f) for f in sorted(Path(a.rna_dir).iterdir())}
+        rna = sheet.modality == "rna"
+        sheet.loc[rna, "file"] = [staged.get(_vcf_stem(f), f) if f else f for f in sheet.loc[rna, "file"]]
     dos, samples, key = dnarna.read_dna_matrix(a.dna_vcf)
-    dnarna.call(read_sheet(a.samplesheet), dos, samples, key).to_csv(a.out, sep="\t", index=False)
+    dnarna.call(sheet, dos, samples, key).to_csv(a.out, sep="\t", index=False)
 
 
 def cmd_relate(a):
@@ -283,6 +295,8 @@ def main(argv=None):
     dr = sub.add_parser("dna-rna", help="DNA-RNA identity from RNA variant calls (VCFs in the sheet's file column) against a DNA genotype matrix VCF")
     dr.add_argument("--samplesheet", required=True)
     dr.add_argument("--dna-vcf", required=True, help="multi-sample VCF of the DNA samples at the common sites (sample names = the sheet's sample ids)")
+    dr.add_argument("--rna-dir", help="directory with the RNA VCFs (the staged files of a pipeline task): an RNA row takes the file there that is named "
+                                      "like its `file`, whatever the extension (a .bcf row: its converted .vcf.gz); default: the paths of the sheet")
     dr.add_argument("--out", required=True)
     dr.set_defaults(fn=cmd_dna_rna)
 
@@ -305,8 +319,9 @@ def main(argv=None):
     m.add_argument("--outdir", required=True)
     m.add_argument("--seed", type=int, default=1)
     m.add_argument("--genotypes-at", help="also write a DNA VCF; DNA rows point to <genotypes-at>/dna.vcf.gz")
+    m.add_argument("--rna-calls-at", help="with --genotypes-at: also write one RNA variant-call VCF per RNA sample; RNA rows point to <rna-calls-at>/<sample>.vcf.gz")
     m.add_argument("--dnaprot", action="store_true", help="write the DNA-protein test data (prepared dir, model, samplesheet) instead")
-    m.set_defaults(fn=lambda a: simulate.write_dnaprot(a.outdir, a.seed) if a.dnaprot else simulate.write(a.outdir, a.seed, a.genotypes_at))
+    m.set_defaults(fn=lambda a: simulate.write_dnaprot(a.outdir, a.seed) if a.dnaprot else simulate.write(a.outdir, a.seed, a.genotypes_at, a.rna_calls_at))
 
     a = p.parse_args(argv)
     a.fn(a)

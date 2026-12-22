@@ -38,7 +38,7 @@ ARR_C,C,F1,B,A,female,array,,,arrays.vcf.gz,arrays.vcf.gz.csi
 | `batch` | no | Batch of the expression data (plex, run). Expression is centred per batch before matching. |
 | `condition` | no | Tissue or treatment of the sample (for example `fibroblast_untreated`). Expression is compared only between files of the same condition, because one person's expression differs legitimately between conditions. |
 | `ancestry` | no | Recorded ancestry, in the labels of the ancestry reference panel (for example the 1000 Genomes super-populations). |
-| `file`, `index` | no | BAM / CRAM / VCF.GZ / BCF and its index, for the genotype checks. Rows of one multi-sample VCF share the file; it is read once. |
+| `file`, `index` | no | BAM / CRAM / VCF.GZ / BCF and its index, for the genotype checks. Rows of one multi-sample VCF share the file; it is read once. A VCF.GZ / BCF on an RNA row holds RNA variant calls (see below). |
 
 ## Expression matrices
 
@@ -62,9 +62,12 @@ with the VCFs into one matrix. A very small site set can make peddy's own checks
 
 ## DNA-RNA identity from RNA variant calls
 
-With RNA variant calls (VCF per RNA, in the sample sheet's `file` column) and a multi-sample VCF of the DNA at the common sites, `spiritqc dna-rna --samplesheet samplesheet.csv --dna-vcf dna_matrix.vcf.gz --out dna_rna.pairs.tsv`
-scores each RNA against every DNA sample: the share of the RNA's alternative-allele calls that the DNA carries, among the sites where the DNA has a genotype. MATCH at 0.90 or more, MISMATCH below 0.80 when another
-person's DNA reaches 0.90, NOT_TESTABLE with fewer than 100 RNA calls or 500 genotyped sites. DNA sample names in the VCF must be the sheet's sample ids.
+An RNA row whose `file` is a variant-call VCF.GZ / BCF (not an alignment) is compared with the DNA by `spiritqc dna-rna`. Each RNA is scored against every DNA sample of the genotype matrix that the relatedness step builds, so the check needs `--somalier_sites`, a DNA or array file with genotypes and a `--relatedness_tool` other than `somalier`. The score is the share of the RNA's alternative-allele calls that the DNA carries, among the sites where the DNA has a genotype. MATCH at 0.90 or more, MISMATCH below 0.80 when another
+person's DNA reaches 0.90, NOT_TESTABLE with fewer than 100 RNA calls or 500 genotyped sites. The rows (`DNA-RNA genotype`) are written to `spiritqc/spirit.dna_rna.pairs.tsv` and enter the verdict.
+
+These files are not given to somalier: variant calls list only the sites with an alternative allele, and somalier expects a genotype at every site. RNA alignments keep the somalier route. Give one single-sample VCF per RNA row, with file names that differ between rows; a BCF is converted with bcftools first. An RNA whose individual has no DNA in the matrix gets no row. `--dna_rna false` sends the files to somalier as before.
+
+By hand: `spiritqc dna-rna --samplesheet samplesheet.csv --dna-vcf dna_matrix.vcf.gz --out dna_rna.pairs.tsv` reads the RNA VCFs at the paths of the sheet's `file` column, against a multi-sample VCF of the DNA at the common sites (its sample names must be the sheet's sample ids). With `--rna-dir DIR`, each RNA row takes the file of the same name in `DIR` instead (for a sheet that lists URLs or paths of another machine). Pass the table to `spiritqc verdict --pairs`.
 
 ## DNA-protein identity
 

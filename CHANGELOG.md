@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Protein sex: where a matrix calls almost no recorded male male, the recorded-male / called-female check is not applied and the output says so (`notes`; `--protein_sex_min_males`, `--protein_sex_max_male_share`).
 - Fixes: BCFTOOLS_MPILEUP ran once for any number of alignments; false MISMATCH on NaN z, tiny matrices and too many PCs; NaN IBS0 no longer fails a parent-child pair; duplicate sample ids and unknown modalities are refused; `dna-rna` ignores alignment rows.
 - Consensus across edges: a DNA-protein MISMATCH of an individual whose DNA-RNA and RNA-protein pairs both MATCH is a check (conflict class 12), not a failure.
-- DNA-RNA identity from RNA variant calls (`spiritqc dna-rna`): one-sided genotype score (share of the RNA's alt calls a DNA carries, among its genotyped sites), MATCH at 0.90, MISMATCH below 0.80 with another person at 0.90; no alignments needed.
+- DNA-RNA identity from RNA variant calls (`spiritqc dna-rna`): one-sided genotype score (share of the RNA's alt calls a DNA carries, among its genotyped sites), MATCH at 0.90, MISMATCH below 0.80 with another person at 0.90; no alignments needed. In the pipeline, RNA rows with a VCF / BCF are checked this way against the DNA genotype matrix instead of going to somalier (`--dna_rna`, default true).
 - Ancestry is NOT_TESTABLE below a call rate (`--min-call-rate`, default 0.8); karyotype screen (XXY-like / X0-like patterns across files, conflict class 11, a check).
 - DNA-protein identity (`spiritqc dnaprot-prepare / -cv / -fit / -score`, pipeline options `--dnaprot_prepared` and
   `--dnaprot_model`): cis gene- and peptide-level effects plus rare loss alleles, a second-level logistic model on

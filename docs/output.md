@@ -26,6 +26,10 @@ The directories listed below will be created in the results directory after the 
     pair. Columns: `sample_a`, `sample_b`, `pair_type` (for example `DNA-RNA`), `expected` (same, parent-child,
     different, unrelated), `observed` (same, first-degree, second-degree, unrelated), `relatedness`, `ibs0`,
     `n_sites`, `call`, `conflict` (class 1–4, see below).
+  - `spirit.dna_rna.pairs.tsv` (with RNA variant calls in the sheet): one row per RNA VCF / BCF and DNA file of the same individual.
+    Columns: `sample_a` (DNA), `sample_b` (RNA), `pair_type` (`DNA-RNA genotype`), `expected` (same), `score` (share of the RNA's
+    alternative-allele calls that the DNA carries), `n_sites` (sites of the score), `call`, `conflict` (class 1 on a MISMATCH),
+    `best_other` (the best score of another individual's DNA).
   - `spirit.dna_sex.tsv`: per DNA / array file: `x_het_ratio` (X heterozygosity relative to the autosomes; about 0 in
     males, about 1 in females), `y_depth_ratio` (Y depth relative to the autosomes), `sex_predicted`, `sex_recorded`,
     `contamination` (CHARR), `conflict` (class 5).

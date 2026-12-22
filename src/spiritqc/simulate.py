@@ -83,9 +83,10 @@ def somalier_tables(st: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     return pd.DataFrame(rows), smp
 
 
-def write(outdir: str, seed: int = 1, genotypes_at: str | None = None) -> dict:
+def write(outdir: str, seed: int = 1, genotypes_at: str | None = None, rna_calls_at: str | None = None) -> dict:
     """Write the study. With genotypes_at (a directory or URL prefix), also write the genome, sites and DNA VCF
-    (uncompressed: bgzip and index them; see tests/data/make_synthetic.sh) and point the DNA rows at the VCF there."""
+    (uncompressed: bgzip and index them; see tests/data/make_synthetic.sh) and point the DNA rows at the VCF there.
+    With rna_calls_at as well, also one RNA variant-call VCF per RNA sample (rna_vcfs), the RNA rows pointing there."""
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     st = study(seed=seed)
@@ -94,6 +95,11 @@ def write(outdir: str, seed: int = 1, genotypes_at: str | None = None) -> dict:
         dna = st["sheet"].modality == "dna"
         st["sheet"].loc[dna, "file"] = f"{genotypes_at}/dna.vcf.gz"
         st["sheet"].loc[dna, "index"] = f"{genotypes_at}/dna.vcf.gz.csi"
+        if rna_calls_at:
+            rna_vcfs(st, outdir)
+            rna = st["sheet"].modality == "rna"
+            st["sheet"].loc[rna, "file"] = rna_calls_at + "/" + st["sheet"].loc[rna, "sample"] + ".vcf.gz"
+            st["sheet"].loc[rna, "index"] = st["sheet"].loc[rna, "file"] + ".tbi"
     st["sheet"].to_csv(out / "samplesheet.csv", index=False)
     st["rna"].rename_axis("gene").to_csv(out / "rna_counts.tsv", sep="\t")
     st["protein"].rename_axis("gene").round(3).to_csv(out / "protein_log2.tsv", sep="\t")
@@ -161,6 +167,34 @@ def genotype_vcf(st: dict, outdir: str, n_auto: int = 6000, n_x: int = 600, n_y:
                 cells.append(f"{'0/0' if na == 0 else '0/1' if na == 1 else '1/1'}:{ad[0]},{ad[1]}:{d}")
             v.write(f"{c}\t{p}\t.\t{ref}\t{alt[k]}\t50\tPASS\t.\tGT:AD:DP\t" + "\t".join(cells) + "\n")
     # ponytail: X / Y sites carry no pseudo-autosomal region; enough for a sex and identity smoke test
+
+
+def rna_vcfs(st: dict, outdir: str, share: float = 0.3, seed: int = 4) -> None:
+    """One RNA variant-call VCF per RNA sample of a study (<outdir>/<sample>.vcf, uncompressed), from the dna.vcf that genotype_vcf wrote
+    there: a call at every expressed autosomal site (a random `share` of the sites) where the DNA recorded for the individual carries an
+    alternative allele, and no record elsewhere (RNA calls are sparse). The two RNA samples of the planted swap carry each other's calls."""
+    from . import dnarna
+    out = Path(outdir)
+    dos, samples, key = dnarna.read_dna_matrix(str(out / "dna.vcf"))
+    with open(out / "dna.vcf") as f:
+        contig = next(line for line in f if line.startswith("##contig=<ID=chr1,"))
+    auto = [k for k in key if k[0] == "1"]
+    sites = [k for k, expressed in zip(auto, np.random.default_rng(seed).random(len(auto)) < share) if expressed]
+    sh = st["sheet"]
+    dna_of = dict(zip(sh[sh.modality == "dna"].individual, sh[sh.modality == "dna"]["sample"]))
+    source = {r.sample: dna_of[r.individual] for r in sh[sh.modality == "rna"].itertuples()}
+    a, b = st["planted"]["rna_swap"]
+    source[a], source[b] = source[b], source[a]
+    # ponytail: the RNA of the DNA mix-up individual follows the DNA file recorded for it (a MATCH); a faithful RNA of an individual whose
+    # own DNA is absent would be AMBIGUOUS. Add that case when the owner-absent rule is evaluated.
+    for s, d in source.items():
+        g = dos[samples.index(d)]
+        with open(out / f"{s}.vcf", "w") as f:
+            f.write("##fileformat=VCFv4.2\n" + contig + '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
+                    f"#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t{s}\n")
+            for k in sites:
+                if g[key[k]] > 0:
+                    f.write(f"chr1\t{k[1]}\t.\t{k[2]}\t{k[3]}\t50\tPASS\t.\tGT\t{'0/1' if g[key[k]] == 1 else '1/1'}\n")
 
 
 def dnaprot_study(n_persons: int = 150, n_genes: int = 100, sites_per_gene: int = 8, effect_share: float = 0.7, seed: int = 3) -> dict:

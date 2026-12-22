@@ -262,6 +262,16 @@
                     "type": "boolean",
                     "default": true,
                     "description": "Predict sex from the protein matrix (proteins with Y-specific peptides: RPS4Y1, DDX3Y, EIF1AY). Less reliable than DNA or RNA sex: a discrepancy gives status 'check', never 'fail'."
+                },
+                "protein_sex_min_males": {
+                    "type": "integer",
+                    "default": 20,
+                    "description": "Protein sex counts as not calibrated when at least this many recorded-male protein files exist and fewer than protein_sex_max_male_share of them are called male."
+                },
+                "protein_sex_max_male_share": {
+                    "type": "number",
+                    "default": 0.1,
+                    "description": "Share of recorded-male protein files called male below which protein sex is not calibrated: a recorded-male file called female then raises no check, and the output says so."
                 }
             }
         }

@@ -184,7 +184,9 @@ def cmd_verdict(a):
     pairs = pd.concat([pd.read_csv(p, sep="\t") for p in a.pairs] or [pd.DataFrame(columns=["sample_a", "sample_b", "pair_type", "call", "conflict"])])
     sx = pd.concat([pd.read_csv(p, sep="\t") for p in a.sex] or [pd.DataFrame(columns=["sample", "sex_predicted", "conflict"])])
     anc = pd.read_csv(a.ancestry, sep="\t") if a.ancestry else None
-    per = verdict.samples(sheet, pairs, sx, anc, a.max_contamination, read_freemix(a.freemix))
+    per = verdict.samples(sheet, pairs, sx, anc, a.max_contamination, read_freemix(a.freemix), a.protein_sex_min_males, a.protein_sex_max_male_share)
+    if per.get("notes", pd.Series(dtype=str)).astype(str).ne("").any():
+        print("NOTE:", per.loc[per.notes.astype(str).ne(""), "notes"].iloc[0], f"({int(per.notes.astype(str).ne('').sum())} files)")
     pairs = pairs.sort_values(["pair_type", "sample_a", "sample_b"], kind="stable")  # input order varies between runs
     pairs.to_csv(f"{a.prefix}.pairs.tsv", sep="\t", index=False)
     per.to_csv(f"{a.prefix}.samples.tsv", sep="\t", index=False)
@@ -239,6 +241,8 @@ def main(argv=None):
     v.add_argument("--ancestry")
     v.add_argument("--freemix", nargs="*", default=[], help="VerifyBamID2 <sample>.selfSM files")
     v.add_argument("--max-contamination", type=float, default=0.03, help="DNA contamination estimate above this: check")
+    v.add_argument("--protein-sex-min-males", type=int, default=20, help="protein sex counts as not calibrated with at least this many recorded-male protein files ...")
+    v.add_argument("--protein-sex-max-male-share", type=float, default=0.10, help="... of which fewer than this share are called male: then a recorded-male / called-female protein file raises no check")
     v.add_argument("--prefix", required=True)
     v.set_defaults(fn=cmd_verdict)
 

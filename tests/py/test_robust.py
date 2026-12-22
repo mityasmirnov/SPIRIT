@@ -70,3 +70,16 @@ def test_dnarna_skips_alignment_rows(tmp_path):
     sheet = pd.DataFrame({"sample": ["D", "R"], "individual": ["I", "I"], "modality": ["dna", "rna"], "file": ["", str(tmp_path / "r.bam")]})
     open(tmp_path / "r.bam", "wb").write(b"\x1f\x8b\x08\x04\x00\x00\x00\x00\xff\xfe")     # binary, not text
     assert len(dnarna.call(sheet, dos, samples, key)) == 0                                # no crash, row ignored
+
+
+def test_uncalibrated_protein_sex_is_said_and_thresholds_are_parameters():
+    from spiritqc import verdict
+    n = 30
+    sheet = pd.DataFrame({"sample": [f"M{i}" for i in range(n)], "individual": [f"M{i}" for i in range(n)], "modality": "protein", "sex": "male",
+                          "family": "", "father": "", "mother": ""})
+    sex = pd.DataFrame({"sample": sheet["sample"], "sex_predicted": "female", "sex_recorded": "male", "conflict": 5, "reliability": "low"})
+    empty = pd.DataFrame(columns=["sample_a", "sample_b", "call", "conflict", "pair_type"])
+    v = verdict.samples(sheet, empty, sex, None)
+    assert (v.status == "pass").all() and v.notes.str.contains("not calibrated in this matrix").all() and v.notes.str.contains("30 recorded males").all()
+    strict = verdict.samples(sheet, empty, sex, None, protein_sex_min_males=100)     # fewer males than the threshold: the check stays
+    assert (strict.status == "check").all() and (strict.notes == "").all()

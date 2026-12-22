@@ -29,7 +29,8 @@ def _bridge(pairs: pd.DataFrame, sheet: pd.DataFrame) -> pd.DataFrame:
 
 
 def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestry: pd.DataFrame | None,
-            max_contamination: float = 0.03, freemix: dict | None = None) -> pd.DataFrame:
+            max_contamination: float = 0.03, freemix: dict | None = None,
+            protein_sex_min_males: int = 20, protein_sex_max_male_share: float = 0.10) -> pd.DataFrame:
     """Per sample: worst call over its expected pairs (or NOT_TESTABLE without pairs), predicted sex of this file and
     of every modality of the individual (concordance), contamination estimates (DNA: somalier CHARR, and VerifyBamID2 FREEMIX when run), conflict list. Status: fail on a MISMATCH or a conflict, check on AMBIGUOUS or contamination."""
     pairs = pairs.assign(conflict=pairs.get("conflict"))  # expression checks have calls, no DNA conflict class
@@ -41,7 +42,11 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
     # a recorded-male file called female is no evidence. The asymmetry applies only then, so a matrix that calls both sexes keeps the full check.
     rec = sex.get("sex_recorded", pd.Series("", index=sex.index)).astype(str).str.lower()
     rec_male = low & rec.eq("male") & sex.sex_predicted.isin(["male", "female"])
-    uncalibrated = bool(rec_male.sum() >= 20 and (sex.loc[rec_male, "sex_predicted"] == "male").mean() < 0.1)
+    n_rec_male = int(rec_male.sum())
+    male_share = float((sex.loc[rec_male, "sex_predicted"] == "male").mean()) if n_rec_male else float("nan")
+    uncalibrated = bool(n_rec_male >= protein_sex_min_males and male_share < protein_sex_max_male_share)
+    note = (f"protein sex not calibrated in this matrix ({n_rec_male} recorded males, {male_share * 100:.0f} % called male): "
+            f"male-recorded / female-called check not applied (absence of a check is not a confirmation)") if uncalibrated else ""
     male_as_female = (rec.eq("male") & sex.sex_predicted.eq("female")) if uncalibrated else pd.Series(False, index=sex.index)
     conf = [long[["sample", "conflict"]], sex.loc[~low, ["sample", "conflict"]],
             sex.loc[low & sex.conflict.notna() & ~male_as_female, ["sample"]].assign(conflict=9)]
@@ -89,6 +94,7 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
                      "sex_recorded": r.sex or "", "sex_predicted": sx.iloc[0] if len(sx) else "",
                      "sex_by_modality": by_ind.get(r.individual, ""),
                      "karyotype_pattern": kar_of.get(r.individual, ""),
+                     "notes": note if (note and r.modality == "protein" and sx.size and sx.iloc[0] == "female" and str(r.sex).lower() == "male") else "",
                      "contamination": cont.iloc[0] if len(cont) else None,
                      "freemix": fm,
                      "excess_heterozygosity": mixed,

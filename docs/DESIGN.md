@@ -58,3 +58,13 @@ alternatives; public proteomics cohorts as an external matching test.
 - **Protein sex** uses proteins with Y-specific peptides (RPS4Y1, DDX3Y, EIF1AY); KDM5D, USP9Y and UTY protein groups
   usually share peptides with their X paralogues. It is less reliable than DNA or RNA sex.
 - **somalier uses at most 65,535 sites**; a larger sites file is truncated in order, which can drop chrX entirely.
+
+## Protein sex is checked only where it is calibrated
+
+Protein sex (chrY proteins RPS4Y1, DDX3Y, EIF1AY against the other proteins) is a low-reliability call: a discrepancy is a check (class 9), never a failure.
+Where the chrY proteins are not detected, almost no recorded-male file is called male and every recorded-male file called female would raise a check
+that says nothing. SPIRIT therefore applies the check of a **recorded-male, called-female** protein file only when the matrix is calibrated: with at least
+`--protein-sex-min-males` recorded-male protein files (default 20) of which at least `--protein-sex-max-male-share` (default 0.10) are called male. Otherwise the output states
+`protein sex not calibrated in this matrix (N recorded males, X % called male): male-recorded / female-called check not applied` in the `notes` column of
+`spirit.samples.tsv`. This is **check not applicable, not sex confirmed**: the absence of a check is not a pass. The other direction (recorded female, called male) is always checked.
+A leave-one-plex-out calibration of the call is the planned replacement of this rule.

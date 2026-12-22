@@ -81,6 +81,7 @@ The directories listed below will be created in the results directory after the 
   individual, for the cross-modality concordance), `contamination` (somalier CHARR), `freemix` (VerifyBamID2, when run), `conflicts` (in words) and `status`
   (fail, check or pass).
 - `spiritqc/spirit.pairs.tsv`: all pair rows of all checks together (also `DNA-PROTEIN` rows from the DNA-protein option and `DNA-RNA genotype` rows from `spiritqc dna-rna`).
+- `notes` (in `spirit.samples.tsv`): why a check was not applied, for example `protein sex not calibrated in this matrix (N recorded males, X % called male): male-recorded / female-called check not applied`. A missing check is not a confirmation.
 - `karyotype_pattern` (in `spirit.samples.tsv`): `XXY-like` or `X0-like` with a confidence (high: the Y evidence comes from a DNA file or two or more files; low: a single RNA file, which can also be a mixed sample), empty otherwise. The screen needs votes from at least two files of the individual.
 - `spiritqc/*_mqc.tsv`: the same two tables for MultiQC.
 

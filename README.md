@@ -27,7 +27,7 @@ Each check names its modality, its tool and whether it runs now (**yes**) or is 
 | | protein | expression profile (mutual best partners across batches, a check) | yes |
 | **Sex**, per modality | DNA, array | X heterozygosity relative to the autosomes; Y depth where measured | yes |
 | | RNA | XIST against chrY genes, two-component mixture | yes |
-| | protein | proteins with Y-specific peptides (RPS4Y1, DDX3Y, EIF1AY); lower reliability: a discrepancy is a check | yes |
+| | protein | proteins with Y-specific peptides (RPS4Y1, DDX3Y, EIF1AY); lower reliability: a discrepancy is a check; a recorded-male / called-female file is not checked where the matrix calls almost no male (stated in `notes`, thresholds `--protein_sex_min_males`, `--protein_sex_max_male_share`) | yes |
 | | across modalities | DNA and RNA sex of one individual must agree; protein sex is compared as a check | yes |
 | **Ancestry** | DNA, array, RNA | somalier ancestry: projection onto the labelled 1000 Genomes panel | yes (with a reference panel) |
 | | DNA | PCA projection onto 1000 Genomes / HGDP (plink2) | planned |

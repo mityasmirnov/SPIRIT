@@ -156,6 +156,10 @@ def cmd_dna_rna(a):
         # directory; the extension may differ (a BCF of the sheet is staged as VCF). A row without a file there keeps its path.
         staged = {_vcf_stem(f): str(f) for f in sorted(Path(a.rna_dir).iterdir())}
         rna = sheet.modality == "rna"
+        listed = sheet.loc[rna & sheet["file"].astype(str).str.contains(r"\.(?:vcf|vcf\.gz|bcf)$", regex=True), "file"].drop_duplicates()
+        same = listed[listed.map(_vcf_stem).duplicated(keep=False)]
+        if len(same):   # two files of one name would take the same staged file
+            raise SystemExit("dna-rna --rna-dir: RNA files of the sheet share a file name: " + ", ".join(same) + "; rename one of them")
         sheet.loc[rna, "file"] = [staged.get(_vcf_stem(f), f) if f else f for f in sheet.loc[rna, "file"]]
     dos, samples, key = dnarna.read_dna_matrix(a.dna_vcf)
     dnarna.call(sheet, dos, samples, key).to_csv(a.out, sep="\t", index=False)

@@ -97,3 +97,82 @@ def test_synthetic_rna_calls_planted_swap(tmp_path):
     v = pd.read_csv(tmp_path / "spirit.samples.tsv", sep="\t").set_index("sample")
     assert set(v.index[v.status == "fail"]) == {"DNA_SYN20", "DNA_SYN21", "RNA_SYN20", "RNA_SYN21"}
     assert (v.status[(v.modality != "protein") & (v.status != "fail")] == "pass").all()
+
+
+def test_dna_without_reference_genotypes_is_not_testable(tmp_path):
+    """Variant-only DNA VCFs (merged without reference calls) hold './.' where a sample has no alternative allele: every DNA would score 1.0."""
+    sheet = _study(tmp_path)
+    full = gzip.open(tmp_path / "dna.vcf.gz", "rt").read()
+    with gzip.open(tmp_path / "sparse.vcf.gz", "wt") as f:
+        f.write(full.replace("0/0", "./."))
+    swapped = sheet.copy()
+    rna = swapped.modality == "rna"
+    swapped.loc[rna, "individual"] = np.roll(swapped.loc[rna, "individual"].to_numpy(), 1)   # every RNA recorded for another person
+    out = dnarna.call(swapped, *dnarna.read_dna_matrix(str(tmp_path / "sparse.vcf.gz")))
+    assert len(out) == 6 and (out.call == "NOT_TESTABLE").all() and out.score.isna().all()
+    assert (dnarna.call(swapped, *dnarna.read_dna_matrix(str(tmp_path / "dna.vcf.gz"))).call == "MISMATCH").all()   # same labels, full genotypes
+    # one DNA sample without reference genotypes among full ones: its own row is not testable and it is no "other person" evidence
+    lines = [t.split("\t") for t in full.rstrip("\n").split("\n")]
+    with gzip.open(tmp_path / "mixed.vcf.gz", "wt") as f:
+        f.write("\n".join("\t".join(t[:12] + [t[12].replace("0/0", "./.")] + t[13:]) if len(t) > 12 else "\t".join(t) for t in lines) + "\n")
+    sheet.loc[sheet["sample"] == "R3", "individual"] = "I4"   # person 3's RNA recorded for person 4; D3 has no reference genotypes
+    out = dnarna.call(sheet, *dnarna.read_dna_matrix(str(tmp_path / "mixed.vcf.gz"))).set_index(["sample_a", "sample_b"])
+    assert out.at[("D4", "R3"), "call"] == "AMBIGUOUS" and out.at[("D0", "R0"), "call"] == "MATCH"
+
+
+def _joint_rna(tmp_path, names):
+    """One multi-sample RNA VCF from the per-sample files r0 .. r5 of _study, the columns in the given order."""
+    pos = {n: {line.split("\t")[1] for line in gzip.open(tmp_path / f"r{n[1:]}.vcf.gz", "rt") if not line.startswith("#")} for n in names}
+    with gzip.open(tmp_path / "joint.vcf.gz", "wt") as f:
+        f.write("##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t" + "\t".join(names) + "\n")
+        for p in sorted(set().union(*pos.values()), key=int):
+            f.write(f"1\t{p}\t.\tA\tC\t.\tPASS\t.\tGT\t" + "\t".join("0/1" if p in pos[n] else "./." for n in names) + "\n")
+    return str(tmp_path / "joint.vcf.gz")
+
+
+def test_multi_sample_rna_vcf_is_read_by_sample_name(tmp_path):
+    import pytest
+    sheet = _study(tmp_path)
+    rna = sheet.modality == "rna"
+    sheet.loc[rna, "file"] = _joint_rna(tmp_path, [f"R{i}" for i in reversed(range(6))])   # every RNA row lists the same file
+    dos, samples, key = dnarna.read_dna_matrix(str(tmp_path / "dna.vcf.gz"))
+    out = dnarna.call(sheet, dos, samples, key)
+    assert len(out) == 6 and (out.call == "MATCH").all()
+    _joint_rna(tmp_path, ["R0", "R1"])
+    sheet.loc[sheet["sample"] == "R1", "sample"] = "Rx"       # several samples in the file, none named like the row: refused, not guessed
+    with pytest.raises(SystemExit, match="Rx"):
+        dnarna.call(sheet[sheet.individual.isin(["I0", "I1"])], dos, samples, key)
+
+
+def test_no_dna_in_the_matrix_gives_a_header_only_table_that_verdict_reads(tmp_path, capsys):
+    from spiritqc import cli
+    sheet = _study(tmp_path)
+    sheet.loc[sheet.modality == "dna", "sample"] = [f"X{i}" for i in range(6)]   # the names of the matrix are not the sheet's sample ids
+    s = _sheet_csv(tmp_path, sheet)
+    cli.main(["dna-rna", "--samplesheet", s, "--dna-vcf", str(tmp_path / "dna.vcf.gz"), "--out", str(tmp_path / "o.tsv")])
+    assert "R0" in capsys.readouterr().err
+    out = pd.read_csv(tmp_path / "o.tsv", sep="\t")
+    assert len(out) == 0 and {"sample_a", "sample_b", "pair_type", "call", "conflict"} <= set(out.columns)
+    cli.main(["verdict", "--samplesheet", s, "--pairs", str(tmp_path / "o.tsv"), "--prefix", str(tmp_path / "spirit")])
+    assert len(pd.read_csv(tmp_path / "spirit.samples.tsv", sep="\t")) == len(sheet)
+
+
+def test_rna_dir_refuses_two_rows_with_one_file_name(tmp_path):
+    import pytest
+    from spiritqc import cli
+    sheet = _study(tmp_path)
+    sheet.loc[len(sheet)] = ["R0b", "I0", "rna", "/a/aligned.bam"]   # alignments are not staged here: equal names are no concern
+    sheet.loc[len(sheet)] = ["R1b", "I1", "rna", "/b/aligned.bam"]
+    args = ["--dna-vcf", str(tmp_path / "dna.vcf.gz"), "--rna-dir", str(tmp_path), "--out", str(tmp_path / "o.tsv")]
+    cli.main(["dna-rna", "--samplesheet", _sheet_csv(tmp_path, sheet)] + args)
+    assert len(pd.read_csv(tmp_path / "o.tsv", sep="\t")) == 6
+    sheet.loc[sheet["sample"] == "R1", "file"] = "https://example.org/calls/r0.bcf"   # r0.vcf.gz and r0.bcf would share one staged file
+    with pytest.raises(SystemExit, match="r0"):
+        cli.main(["dna-rna", "--samplesheet", _sheet_csv(tmp_path, sheet)] + args)
+
+
+def test_simulate_rna_calls_need_genotypes(tmp_path):
+    import pytest
+    from spiritqc import cli
+    with pytest.raises(SystemExit, match="genotypes-at"):
+        cli.main(["simulate", "--outdir", str(tmp_path), "--rna-calls-at", "https://example.org/rna"])

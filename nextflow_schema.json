@@ -222,7 +222,7 @@
                         "peddy",
                         "somalier"
                     ],
-                    "description": "Tool for the relationships between DNA / array files. Default: KING-robust in plink2 (robust to population structure, fast). Others: akt kin (KING-robust), plink 1.9 --genome, peddy, somalier. Every tool's output is read into one pair table, and the same SPIRIT rules (IBS0 relative to the unrelated pairs) type the relationships. somalier is always used for sex, ancestry and pairs that involve RNA."
+                    "description": "Tool for the relationships between DNA / array files. Default: KING-robust in plink2 (robust to population structure, fast). Others: akt kin (KING-robust), plink 1.9 --genome, peddy, somalier. Every tool's output is read into one pair table, and the same SPIRIT rules (IBS0 relative to the unrelated pairs) type the relationships. somalier is always used for sex, ancestry and pairs that involve RNA alignments (RNA variant calls: see dna_rna)."
                 },
                 "dna_rna": {
                     "type": "boolean",

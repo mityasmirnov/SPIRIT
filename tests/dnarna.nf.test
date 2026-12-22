@@ -9,12 +9,12 @@ nextflow_pipeline {
 
         when {
             // the sheet writes TESTDATA/ for tests/data (tests/data/make_dnarna.sh): the paths of this checkout are put in for the run
-            def sheet = new File("${launchDir}/dnarna_samplesheet.csv")
+            def sheet = new File("${outputDir}/dnarna_samplesheet.csv")
             sheet.parentFile.mkdirs()
             sheet.text = new File("${projectDir}/tests/data/dnarna/samplesheet.csv").text.replace('TESTDATA/', "${projectDir}/tests/data/")
             params {
                 outdir = "$outputDir"
-                input  = "${launchDir}/dnarna_samplesheet.csv"
+                input  = "${outputDir}/dnarna_samplesheet.csv"
             }
         }
 

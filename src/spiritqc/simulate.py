@@ -87,6 +87,8 @@ def write(outdir: str, seed: int = 1, genotypes_at: str | None = None, rna_calls
     """Write the study. With genotypes_at (a directory or URL prefix), also write the genome, sites and DNA VCF
     (uncompressed: bgzip and index them; see tests/data/make_synthetic.sh) and point the DNA rows at the VCF there.
     With rna_calls_at as well, also one RNA variant-call VCF per RNA sample (rna_vcfs), the RNA rows pointing there."""
+    if rna_calls_at and not genotypes_at:
+        raise SystemExit("simulate: --rna-calls-at needs --genotypes-at (the RNA calls are derived from the DNA VCF)")
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     st = study(seed=seed)

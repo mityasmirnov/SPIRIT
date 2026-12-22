@@ -128,7 +128,8 @@ def cmd_dnaprot_fit(a):
 
 def cmd_dnaprot_score(a):
     P = dnaprot.Prepared(a.prepared)
-    dna = [s for s in P.samples if (not a.dna) or s in set(open(a.dna).read().split())]
+    keep = set(Path(a.dna).read_text().split()) if a.dna else None
+    dna = [s for s in P.samples if keep is None or s in keep]
     O = dnaprot.score(P, a.model, dna, list(P.proteomes.proteome.drop_duplicates()))
     O.to_parquet(a.out, index=False)
     if a.annotated or a.samplesheet:

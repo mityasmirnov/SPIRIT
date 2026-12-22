@@ -88,6 +88,10 @@ def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bo
     """
     if pcs is None:
         pcs = min(20, min(a.shape[1], b.shape[1]) // 40)
+    elif pcs > min(a.shape[1], b.shape[1]) // 4:   # removing most of the rank removes the signal too
+        import warnings
+        pcs = min(a.shape[1], b.shape[1]) // 4
+        warnings.warn(f"pcs capped at {pcs} (a quarter of the samples)")
     za = remove_pcs(center_batches(standardise(a, log_a), batch), pcs)
     zb = za if b is a else remove_pcs(center_batches(standardise(b, log_b), batch), pcs)
     r, n = corr(za, zb, min_features)
@@ -101,6 +105,10 @@ def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bo
         med = rr.median()
         mad = (rr - med).abs().median() * 1.4826
         z = (rr[sb] - med) / mad if mad > 0 else np.nan
+        if rr.notna().sum() < 3 or not np.isfinite(z):
+            # too few partners (a 2-sample matrix) or no spread in the other correlations: no score, so no MISMATCH
+            rows.append({**row, "expected": "same", "r": float(rr[sb]), "call": "NOT_TESTABLE"})
+            continue
         best = rr.idxmax()
         same_ind = best == sb or (individual is not None and individual.get(best) == individual.get(sb))
         call = ("MATCH" if same_ind and z >= t_match else "MISMATCH" if not z >= t_mismatch else "AMBIGUOUS")

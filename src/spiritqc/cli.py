@@ -19,6 +19,12 @@ def read_sheet(path: str) -> pd.DataFrame:
     if missing:
         raise SystemExit(f"sample sheet lacks columns: {missing}")
     s["modality"] = s.modality.str.lower()
+    bad = sorted(set(s.modality) - {"dna", "array", "rna", "protein"})
+    if bad:
+        raise SystemExit(f"unknown modality in the sample sheet: {bad} (one of dna, array, rna, protein)")
+    dup = s.loc[s["sample"].duplicated(), "sample"].unique().tolist()
+    if dup:
+        raise SystemExit(f"duplicated sample ids in the sample sheet: {dup[:5]}")
     return s
 
 

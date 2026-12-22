@@ -37,8 +37,14 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
     long = pd.concat([pairs.rename(columns={"sample_a": "sample"}), pairs.rename(columns={"sample_b": "sample"})])
     low = sex.get("reliability", pd.Series("high", index=sex.index)).eq("low")
     # a low-reliability sex call (protein) never makes a hard conflict: its discrepancies become class 9 (check)
+    # Protein sex can be uncalibrated: where almost no recorded-male protein file is called male (a cohort where the chrY proteins are not detected),
+    # a recorded-male file called female is no evidence. The asymmetry applies only then, so a matrix that calls both sexes keeps the full check.
+    rec = sex.get("sex_recorded", pd.Series("", index=sex.index)).astype(str).str.lower()
+    rec_male = low & rec.eq("male") & sex.sex_predicted.isin(["male", "female"])
+    uncalibrated = bool(rec_male.sum() >= 20 and (sex.loc[rec_male, "sex_predicted"] == "male").mean() < 0.1)
+    male_as_female = (rec.eq("male") & sex.sex_predicted.eq("female")) if uncalibrated else pd.Series(False, index=sex.index)
     conf = [long[["sample", "conflict"]], sex.loc[~low, ["sample", "conflict"]],
-            sex.loc[low & sex.conflict.notna(), ["sample"]].assign(conflict=9)]
+            sex.loc[low & sex.conflict.notna() & ~male_as_female, ["sample"]].assign(conflict=9)]
     if ancestry is not None:
         conf.append(ancestry[["sample", "conflict"]])
     # cross-modality sex concordance: every file's predicted sex, gathered per individual
@@ -51,7 +57,8 @@ def samples(sheet: pd.DataFrame, pairs: pd.DataFrame, sex: pd.DataFrame, ancestr
     conf.append(known.loc[known.individual.map(discordant).fillna(False), ["sample"]].assign(conflict=7))
     consensus = known.groupby("individual").sex_predicted.agg(lambda s: s.iloc[0] if s.nunique() == 1 else "")
     lk = allk[allk.low]
-    off = lk.individual.map(consensus).fillna("").ne("") & lk.individual.map(consensus).ne(lk.sex_predicted)
+    off = lk.individual.map(consensus).fillna("").ne("") & lk.individual.map(consensus).ne(lk.sex_predicted) \
+        & ~(uncalibrated & lk.individual.map(consensus).eq("male") & lk.sex_predicted.eq("female"))
     conf.append(lk.loc[off, ["sample"]].assign(conflict=9))
     conf = pd.concat(conf).dropna()
     # a karyotype pattern (XXY-like, X0-like) explains the sex disagreements of that individual: they become one check

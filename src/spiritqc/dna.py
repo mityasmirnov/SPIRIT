@@ -99,6 +99,9 @@ def pair_calls(pairs: pd.DataFrame, sheet: pd.DataFrame, min_sites: int = 300, m
             rows.append({**base, "expected": "different", "call": "MISMATCH", "conflict": 2})
         elif (ia, ib) in parents or (ib, ia) in parents:
             ok = base["observed"] in ("parent-child", "first-degree")
+            if pd.isna(p.ibs0) or pd.isna(p.relatedness):   # no IBS0 / relatedness: no evidence either way, never a failure
+                rows.append({**base, "expected": "parent-child", "call": "NOT_TESTABLE", "conflict": None})
+                continue
             rows.append({**base, "expected": "parent-child", "call": "MATCH" if ok else "MISMATCH",
                          "conflict": None if ok else 3})
         elif base["observed"] in FIRST_DEGREE and s.at[a, "family"] and s.at[b, "family"] \

@@ -76,7 +76,9 @@ def call(sheet: pd.DataFrame, dos: np.ndarray, samples: list[str], key: dict[tup
     dna = sheet[sheet.modality.isin(["dna", "array"]) & sheet["sample"].isin(pos)]
     ind_of = dict(zip(dna["sample"], dna.individual))
     rows = []
-    for r in sheet[(sheet.modality == "rna") & sheet.get("file", pd.Series("", index=sheet.index)).ne("")].itertuples():
+    files = sheet.get("file", pd.Series("", index=sheet.index))
+    is_vcf = files.astype(str).str.contains(r"\.(?:vcf|vcf\.gz|bcf)$", regex=True)   # an alignment (BAM / CRAM) in `file` is not an RNA variant call
+    for r in sheet[(sheet.modality == "rna") & files.ne("") & is_vcf].itertuples():
         own = [s for s, i in ind_of.items() if i == r.individual]
         if not own:
             continue

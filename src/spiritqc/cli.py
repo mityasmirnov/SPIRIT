@@ -32,13 +32,19 @@ def read_sheet(path: str) -> pd.DataFrame:
 def expected_pairs(sheet: pd.DataFrame, mod_a: str, mod_b: str) -> pd.DataFrame:
     """All pairs of files of the same individual between two modalities (within one modality: unordered pairs).
     With a `condition` column (tissue, treatment), only files of the same condition are compared: expression of one
-    person differs legitimately between conditions."""
+    person differs legitimately between conditions. An individual with files in both modalities but no condition in
+    common keeps its pairs: expr.match reports them NOT_TESTABLE, so the gap is visible."""
     rows = []
     keys = ["individual", "condition"] if "condition" in sheet else ["individual"]
     for _, g in sheet.groupby(keys):
         a, b = g[g.modality == mod_a]["sample"], g[g.modality == mod_b]["sample"]
         it = itertools.combinations(a, 2) if mod_a == mod_b else itertools.product(a, b)
         rows += list(it)
+    if "condition" in sheet and mod_a != mod_b:
+        for _, g in sheet.groupby("individual"):
+            a, b = g[g.modality == mod_a], g[g.modality == mod_b]
+            if len(a) and len(b) and not set(a.condition) & set(b.condition):
+                rows += list(itertools.product(a["sample"], b["sample"]))
     return pd.DataFrame(rows, columns=["sample_a", "sample_b"])
 
 
@@ -49,7 +55,8 @@ def cmd_expr_match(a):
     mb = ma if a.matrix_b in (None, a.matrix_a) or a.modality_a == a.modality_b else expr.read_matrix(a.matrix_b)
     res = expr.match(ma, mb, expected_pairs(sheet, a.modality_a, a.modality_b), log_a=a.log_a, log_b=a.log_b,
                      pcs=a.pcs, batch=dict(zip(sheet["sample"], sheet["batch"])) if "batch" in sheet else None,
-                     individual=dict(zip(sheet["sample"], sheet["individual"])), min_features=a.min_features, t_match=a.t_match, t_mismatch=a.t_mismatch)
+                     individual=dict(zip(sheet["sample"], sheet["individual"])), min_features=a.min_features, t_match=a.t_match, t_mismatch=a.t_mismatch,
+                     condition=dict(zip(sheet["sample"], sheet["condition"])) if "condition" in sheet else None)
     res.insert(2, "pair_type", f"{a.modality_a.upper()}-{a.modality_b.upper()} expression")
     res.to_csv(a.out, sep="\t", index=False)
 

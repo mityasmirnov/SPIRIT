@@ -36,7 +36,7 @@ ARR_C,C,F1,B,A,female,array,,,arrays.vcf.gz,arrays.vcf.gz.csi
 | `sex` | no | Recorded sex: `male`, `female`, `unknown` or empty. |
 | `modality` | yes | `dna`, `rna`, `protein` or `array`. |
 | `batch` | no | Batch of the expression data (plex, run). Expression is centred per batch before matching. |
-| `condition` | no | Tissue or treatment of the sample (for example `fibroblast_untreated`). Expression is compared only between files of the same condition, because one person's expression differs legitimately between conditions. |
+| `condition` | no | Tissue or treatment of the sample (for example `fibroblast_untreated`). Expression is compared only between files of the same condition, because one person's expression differs legitimately between conditions: standardising, batch centring, principal components, the background of z and the duplicate scan all run within one condition (files with an empty condition form their own group). A file needs at least three possible partners in its condition to get a call (NOT_TESTABLE otherwise); an individual with files in two modalities but no condition in common is listed as NOT_TESTABLE. |
 | `ancestry` | no | Recorded ancestry, in the labels of the ancestry reference panel (for example the 1000 Genomes super-populations). |
 | `file`, `index` | no | BAM / CRAM / VCF.GZ / BCF and its index, for the genotype checks. Rows of one multi-sample VCF share the file; it is read once. A VCF.GZ / BCF on an RNA row holds RNA variant calls (see below). |
 

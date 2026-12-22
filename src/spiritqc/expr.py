@@ -21,11 +21,12 @@ def read_matrix(path: str) -> pd.DataFrame:
     return pd.read_csv(path, sep=sep, index_col=0)
 
 
-def standardise(m: pd.DataFrame, log: bool) -> pd.DataFrame:
+def standardise(m: pd.DataFrame, log: bool, group: dict | None = None) -> pd.DataFrame:
     """log2(x+1) if asked; per-sample median removed (sequencing depth, protein loading); then median / MAD per
-    feature, clipped at +-6."""
+    feature, clipped at +-6. group (sample -> condition): each group's per-feature median is removed before the
+    scaling, so the scale is the spread within a group and a large group effect is neither clipped nor a component."""
     x = np.log2(m.astype(float) + 1) if log else m.astype(float)
-    x = x - x.median()
+    x = center_batches(x - x.median(), group, min_n=1)
     med = x.median(axis=1)
     mad = (x.sub(med, axis=0)).abs().median(axis=1) * 1.4826
     z = x.sub(med, axis=0).div(mad.where(mad > 1e-6), axis=0)
@@ -86,44 +87,35 @@ def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bo
     where a component can be the replicates themselves). Larger studies carry hidden structure (cell state, culture,
     run) that hides the individual signal; small studies have too few samples to estimate it.
 
-    condition: sample -> condition (tissue, treatment). With more than one condition among the columns, every step
-    (standardising, batch centring, PCs and their number, the background of z, the best partner, the duplicate scan)
-    runs inside one condition, so files of another condition are never in the background of a pair. Columns without a
-    condition form a group of their own. An expected pair across two conditions is NOT_TESTABLE.
+    condition: sample -> condition (tissue, treatment). With more than one condition among the columns, a pair is
+    compared within its condition only: the condition's per-feature median is removed before the scaling, and the
+    background of z, the best partner and the duplicate scan take the files of the same condition (columns without a
+    condition form a group of their own). The feature scale and the components come from all files, with the number
+    of components from the total, so a small condition is not treated as a small study of its own. A recorded pair
+    across two conditions is NOT_TESTABLE. With fewer than MIN_CONDITION_PARTNERS possible partners in the condition
+    the background is too small for a MISMATCH: such a pair is at most AMBIGUOUS, and no duplicate is reported there.
     """
-    cols = ["sample_a", "sample_b", "n_features", "expected", "r", "z", "rank", "best_partner", "best_r", "call", "conflict"]
+    cond = None
     if condition is not None and len({condition[c] for c in [*a.columns, *b.columns] if c in condition}) > 1:
-        def cond(s):
-            return condition.get(s, "")
-        ea, eb = expected["sample_a"].map(cond), expected["sample_b"].map(cond)
-        rows = []
-        for g in sorted({cond(c) for c in [*a.columns, *b.columns]} | set(ea[ea == eb]), key=str):
-            sel = (ea == g) & (eb == g)
-            if not sel.any() and (b is not a or individual is None):
-                continue   # no pair to score and no duplicate scan in this condition
-            ga = a.loc[:, [cond(c) == g for c in a.columns]]
-            gb = ga if b is a else b.loc[:, [cond(c) == g for c in b.columns]]
-            rows += match(ga, gb, expected[sel], log_a=log_a, log_b=log_b, pcs=pcs, batch=batch, individual=individual,
-                          min_features=min_features, t_match=t_match, t_mismatch=t_mismatch).to_dict("records")
-        rows += [{"sample_a": x, "sample_b": y, "n_features": 0, "call": "NOT_TESTABLE"}
-                 for x, y in expected.loc[ea != eb, ["sample_a", "sample_b"]].itertuples(index=False)]
-        return pd.DataFrame(rows, columns=cols)
+        cond = {c: condition.get(c, "") for c in [*a.columns, *b.columns]}
     if pcs is None:
         pcs = min(20, min(a.shape[1], b.shape[1]) // 40)
     elif pcs > min(a.shape[1], b.shape[1]) // 4:   # removing most of the rank removes the signal too
         import warnings
         pcs = min(a.shape[1], b.shape[1]) // 4
         warnings.warn(f"pcs capped at {pcs} (samples // 4)")
-    za = remove_pcs(center_batches(standardise(a, log_a), batch), pcs)
-    zb = za if b is a else remove_pcs(center_batches(standardise(b, log_b), batch), pcs)
+    za = remove_pcs(center_batches(standardise(a, log_a, cond), batch), pcs)
+    zb = za if b is a else remove_pcs(center_batches(standardise(b, log_b, cond), batch), pcs)
     r, n = corr(za, zb, min_features)
     rows = []
     for sa, sb in expected[["sample_a", "sample_b"]].itertuples(index=False):
         row = {"sample_a": sa, "sample_b": sb, "n_features": n}
-        if sa not in r.index or sb not in r.columns or n < min_features:
+        if sa not in r.index or sb not in r.columns or n < min_features or (cond and cond[sa] != cond[sb]):
             rows.append({**row, "call": "NOT_TESTABLE"})
             continue
         rr = r.loc[sa].drop(sa, errors="ignore")  # a sample is never its own partner
+        if cond:
+            rr = rr[[cond[c] == cond[sa] for c in rr.index]]
         med = rr.median()
         mad = (rr - med).abs().median() * 1.4826
         z = (rr[sb] - med) / mad if mad > 0 else np.nan
@@ -134,14 +126,20 @@ def match(a: pd.DataFrame, b: pd.DataFrame, expected: pd.DataFrame, *, log_a: bo
         best = rr.idxmax()
         same_ind = best == sb or (individual is not None and individual.get(best) == individual.get(sb))
         call = ("MATCH" if same_ind and z >= t_match else "MISMATCH" if not z >= t_mismatch else "AMBIGUOUS")
+        if cond and call == "MISMATCH" and len(rr) < MIN_CONDITION_PARTNERS:
+            call = "AMBIGUOUS"
         rows.append({**row, "expected": "same", "r": float(rr[sb]), "z": float(z), "rank": int((rr > rr[sb]).sum()) + 1,
                      "best_partner": best, "best_r": float(rr.max()), "call": call})
     if b is a and individual is not None and n >= min_features:
-        rows += duplicates(r, individual, T_DUPLICATE, n, batch)
+        for g in (pd.Series(r.index, index=r.index).groupby(cond).groups.values() if cond else [r.index]):
+            if not cond or len(g) > MIN_CONDITION_PARTNERS:
+                rows += duplicates(r.loc[g, g], individual, T_DUPLICATE, n, batch)
+    cols = ["sample_a", "sample_b", "n_features", "expected", "r", "z", "rank", "best_partner", "best_r", "call", "conflict"]
     return pd.DataFrame(rows, columns=cols)
 
 
 T_DUPLICATE = 8.0
+MIN_CONDITION_PARTNERS = 8   # same-condition partners a pair needs for a MISMATCH or a duplicate call
 
 
 def duplicates(r: pd.DataFrame, individual: dict, t: float, n: int, batch: dict | None = None) -> list[dict]:

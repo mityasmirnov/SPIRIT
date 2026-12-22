@@ -79,7 +79,8 @@ def test_no_condition_or_one_condition_changes_nothing():
                                   expr.match(prot, prot, cli.expected_pairs(sheet, "protein", "protein"), **kw))
 
 
-def test_number_of_pcs_follows_the_files_of_the_condition(monkeypatch):
+def test_number_of_pcs_follows_all_files_not_one_condition(monkeypatch):
+    """The components come from all files with the number from the total: a small condition is not treated as a small study of its own."""
     seen = []
     monkeypatch.setattr(expr, "remove_pcs", lambda z, k: seen.append((z.shape[1], k)) or z)
     rng = np.random.default_rng(0)
@@ -89,11 +90,11 @@ def test_number_of_pcs_follows_the_files_of_the_condition(monkeypatch):
     condition = {c: c[0] for c in cols}
     expr.match(m, m, pair, log_a=False, log_b=False)
     expr.match(m, m, pair, log_a=False, log_b=False, condition=condition)
-    assert seen == [(60, 1), (40, 1), (20, 0)]
-    # a condition without a pair is not computed (and an explicit number is capped per condition, with no warning for it)
-    with pytest.warns(UserWarning, match="pcs capped at 10") as w:
-        expr.match(m, m, pair.head(1), log_a=False, log_b=False, condition=condition, pcs=12)
-    assert seen[3:] == [(40, 10)] and len(w) == 1
+    assert seen == [(60, 1), (60, 1)]
+    # an explicit number is capped at a quarter of the files, once, with a warning
+    with pytest.warns(UserWarning, match="pcs capped at 15") as w:
+        expr.match(m, m, pair.head(1), log_a=False, log_b=False, condition=condition, pcs=40)
+    assert seen[2:] == [(60, 15)] and len(w) == 1
 
 
 def test_pairs_without_a_common_condition_are_reported_not_dropped(tmp_path):

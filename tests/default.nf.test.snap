@@ -124,7 +124,7 @@
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
                 "multiqc_spirit_pair_checks.txt:md5,b784e79612d903b1932b74bc7d8c1e54",
                 "multiqc_spirit_pedigree_review.txt:md5,bf198b973c5308b5e0a8358c2fe6eb14",
-                "multiqc_spirit_sample_verdict.txt:md5,cf1796764a6abd72b5fa4e899fef46be",
+                "multiqc_spirit_sample_verdict.txt:md5,7d334d02f326f59bcebda3741238e4eb",
                 "DNA_SYN00.somalier:md5,3e097454b4139b87d56426696cf07f58",
                 "DNA_SYN01.somalier:md5,e518a036b4000a160d38d2ecc379f200",
                 "DNA_SYN02.somalier:md5,acec8dd10a68bf72ab4babb573b6d89d",
@@ -164,11 +164,11 @@
                 "spirit.pedigree_review.tsv:md5,788175fa30ca066ff041e32f2b4da89f",
                 "spirit.pedigree_review_mqc.tsv:md5,ad289af335cc2c874cd914f2a074c21e",
                 "spirit.plink2_king.pairs.tsv:md5,eca7fd278dc909b069a19188d602855a",
-                "spirit.samples.tsv:md5,aa87bd7dbcce99cdbb4741e3dd7d91ec",
-                "spirit.samples_mqc.tsv:md5,aaa1d5a482cb9c0f3f4b8f0abf7cc6da"
+                "spirit.samples.tsv:md5,043b112ba9c9faaf66db1406240de034",
+                "spirit.samples_mqc.tsv:md5,f0c0bca2a2d75848625b85f85e5e7e59"
             ]
         ],
-        "timestamp": "2026-12-18T00:39:39.267233881",
+        "timestamp": "2026-12-22T13:50:42.421544501",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.8"

@@ -1,0 +1,46 @@
+{
+    "two alignments give two genotyped samples": {
+        "content": [
+            {
+                "BCFTOOLS_MERGE": {
+                    "bcftools": 1.25
+                },
+                "BCFTOOLS_MPILEUP": {
+                    "bcftools": 1.25
+                },
+                "BCFTOOLS_VIEW_AUTOSOMES": {
+                    "bcftools": 1.25
+                },
+                "PLINK2_KING": {
+                    "plink2": "2.0.0-a.7.13"
+                },
+                "SOMALIER_EXTRACT": {
+                    "somalier": "0.3.6"
+                },
+                "SOMALIER_RELATE": {
+                    "somalier": "0.3.6"
+                },
+                "SPIRITQC_DNA": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_PEDIGREE": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_RELATE": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "SPIRITQC_VERDICT": {
+                    "spiritqc": "0.2.0.dev0"
+                },
+                "Workflow": {
+                    "mityasmirnov/spirit": "v0.2.0dev"
+                }
+            }
+        ],
+        "timestamp": "2026-12-22T13:53:02.819806217",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.8"
+        }
+    }
+}

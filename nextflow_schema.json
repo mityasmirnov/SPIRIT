@@ -235,6 +235,11 @@
                     "format": "directory-path",
                     "exists": true,
                     "description": "DNA-protein identity (optional): model directory fitted by `spiritqc dnaprot-fit`. Both options switch the check on."
+                },
+                "spiritqc_image": {
+                    "type": "string",
+                    "default": "ghcr.io/mityasmirnov/spiritqc:0.2.0",
+                    "description": "Container image of the spiritqc processes (the tag of the release)."
                 }
             }
         },

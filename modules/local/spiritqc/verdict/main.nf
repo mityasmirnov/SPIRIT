@@ -3,7 +3,7 @@ process SPIRITQC_VERDICT {
     label 'process_single'
 
     conda "${moduleDir}/environment.yml"
-    container "ghcr.io/mityasmirnov/spiritqc:0.1.1dev-ec1daa3"
+    container "ghcr.io/mityasmirnov/spiritqc:0.2.0"
 
     input:
     tuple val(meta), path(pairs, stageAs: 'pairs/*'), path(sex, stageAs: 'sex/*'), path(ancestry), path(freemix, stageAs: 'freemix/*')

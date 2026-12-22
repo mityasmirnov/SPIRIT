@@ -110,8 +110,8 @@ sex gives "unknown" rather than a forced split.
 
 - **Pipeline:** Nextflow ≥ 25.10 and one of Docker, Singularity / Apptainer or conda. Containers are pinned per process.
   The `spiritqc` image is built from `docker/Dockerfile`
-  (`docker build -f docker/Dockerfile -t ghcr.io/mityasmirnov/spiritqc:0.1.0 .`).
-- **Python package only:** `pip install git+https://github.com/mityasmirnov/SPIRIT@v0.1.0` (Python ≥ 3.10; numpy, pandas,
+  (`docker build -f docker/Dockerfile -t ghcr.io/mityasmirnov/spiritqc:0.2.0 .`).
+- **Python package only:** `pip install git+https://github.com/mityasmirnov/SPIRIT@v0.2.0` (Python ≥ 3.10; numpy, pandas,
   pyarrow). This installs the `spiritqc` command.
 
 ## Usage
